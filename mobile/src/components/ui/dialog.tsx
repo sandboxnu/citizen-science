@@ -1,41 +1,30 @@
 import * as AlertDialog from '@rn-primitives/alert-dialog';
 import { SymbolView } from 'expo-symbols';
-import type { ReactNode } from 'react';
+import { Children, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button, type ButtonVariant } from '@/components/ui/button';
 import { Palette, Spacing, Type } from '@/constants/theme';
 
 type DialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  title: string;
-  message: string;
-  icon?: ReactNode;
-  confirmLabel: string;
-  onConfirm: () => void;
-  confirmVariant?: Extract<ButtonVariant, 'primary' | 'destructive'>;
-  cancelLabel?: string;
-  /** Black by default, as in the Figma delete dialog. */
-  cancelColor?: string;
+  children: ReactNode;
 };
 
 /**
  * The handoff file's "modal" (not in the Figma library). Rendered in a React Native `Modal` rather than an
  * rn-primitives portal so it also shows above screens that are themselves native modals.
+ *
+ *   <Dialog open={open} onOpenChange={setOpen}>
+ *     <DialogTitle icon={...}>Delete this report?</DialogTitle>
+ *     <DialogDescription>...</DialogDescription>
+ *     <DialogActions>
+ *       <Button label="Cancel" variant="tertiary" onPress={() => setOpen(false)} />
+ *       <Button label="Delete" variant="destructive" onPress={handleDelete} />
+ *     </DialogActions>
+ *   </Dialog>
  */
-export function Dialog({
-  open,
-  onOpenChange,
-  title,
-  message,
-  icon,
-  confirmLabel,
-  onConfirm,
-  confirmVariant = 'primary',
-  cancelLabel = 'Cancel',
-  cancelColor = Palette.text.neutral.deep,
-}: DialogProps) {
+export function Dialog({ open, onOpenChange, children }: DialogProps) {
   const close = () => onOpenChange(false);
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
@@ -55,23 +44,33 @@ export function Dialog({
                 tintColor={Palette.text.neutral.deep}
               />
             </Pressable>
-            <View style={styles.titleRow}>
-              {icon}
-              <AlertDialog.Title style={styles.title}>{title}</AlertDialog.Title>
-            </View>
-            <AlertDialog.Description style={styles.message}>{message}</AlertDialog.Description>
-            <View style={styles.actions}>
-              <AlertDialog.Cancel asChild>
-                <Button label={cancelLabel} variant="tertiary" labelColor={cancelColor} onPress={close} style={styles.action} />
-              </AlertDialog.Cancel>
-              <AlertDialog.Action asChild>
-                <Button label={confirmLabel} variant={confirmVariant} onPress={onConfirm} style={styles.action} />
-              </AlertDialog.Action>
-            </View>
+            {children}
           </AlertDialog.Content>
         </AlertDialog.Overlay>
       </AlertDialog.Root>
     </Modal>
+  );
+}
+
+export function DialogTitle({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <View style={styles.titleRow}>
+      {icon}
+      <AlertDialog.Title style={styles.title}>{children}</AlertDialog.Title>
+    </View>
+  );
+}
+
+export function DialogDescription({ children }: { children: ReactNode }) {
+  return <AlertDialog.Description style={styles.description}>{children}</AlertDialog.Description>;
+}
+
+/** A row of buttons that share the width equally. */
+export function DialogActions({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.actions}>
+      {Children.map(children, (child) => (child ? <View style={styles.action}>{child}</View> : null))}
+    </View>
   );
 }
 
@@ -94,7 +93,7 @@ const styles = StyleSheet.create({
   close: { alignSelf: 'flex-end' },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: Spacing.two },
   title: { ...Type.title, color: Palette.text.neutral.deep, flexShrink: 1 },
-  message: { ...Type.body, color: Palette.text.neutral.dark },
+  description: { ...Type.body, color: Palette.text.neutral.dark },
   actions: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.four },
   action: { flex: 1 },
 });

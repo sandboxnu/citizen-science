@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { auth, firestore } from '@/api/firebase';
 import { EditingField, ProfileField } from '@/components/profile/profile-field';
 import { TabButton } from '@/components/profile/profile-tab-button';
-import { Dialog } from '@/components/ui/dialog';
+import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
@@ -151,26 +151,38 @@ export default function ProfileScreen() {
         )}
       </ScrollView>
 
-      <Dialog
-        open={dialog === 'signOut'}
-        onOpenChange={(open) => !open && setDialog(null)}
-        icon={<SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} size={18} tintColor={ProfileColors.primary} />}
-        title="Signout"
-        message="Are you sure you want to sign out?"
-        confirmLabel="Sign out"
-        cancelColor={ProfileColors.primary}
-        onConfirm={handleSignOut}
-      />
-      <Dialog
-        open={dialog === 'deleteAccount'}
-        onOpenChange={(open) => !open && setDialog(null)}
-        icon={<SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={ProfileColors.destructive} />}
-        title="Delete your account?"
-        message="Your account and all associated data will be permanently deleted. This action cannot be undone."
-        confirmLabel="Delete account"
-        confirmVariant="destructive"
-        onConfirm={handleDeleteAccount}
-      />
+      <Dialog open={dialog === 'signOut'} onOpenChange={(open) => !open && setDialog(null)}>
+        <DialogTitle
+          icon={
+            <SymbolView
+              name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
+              size={18}
+              tintColor={ProfileColors.primary}
+            />
+          }>
+          Signout
+        </DialogTitle>
+        <DialogDescription>Are you sure you want to sign out?</DialogDescription>
+        <DialogActions>
+          <Button label="Cancel" variant="tertiary" onPress={() => setDialog(null)} />
+          <Button label="Sign out" onPress={handleSignOut} />
+        </DialogActions>
+      </Dialog>
+      <Dialog open={dialog === 'deleteAccount'} onOpenChange={(open) => !open && setDialog(null)}>
+        <DialogTitle
+          icon={
+            <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={ProfileColors.destructive} />
+          }>
+          Delete your account?
+        </DialogTitle>
+        <DialogDescription>
+          Your account and all associated data will be permanently deleted. This action cannot be undone.
+        </DialogDescription>
+        <DialogActions>
+          <Button label="Cancel" variant="tertiary" labelColor={ProfileColors.text} onPress={() => setDialog(null)} />
+          <Button label="Delete account" variant="destructive" onPress={handleDeleteAccount} />
+        </DialogActions>
+      </Dialog>
     </SafeAreaView>
   );
 }

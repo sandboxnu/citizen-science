@@ -16,7 +16,8 @@ import {
 } from '@/components/report/evidence-details-step';
 import { ReportSuccess } from '@/components/report/report-success';
 import { WarningBanner } from '@/components/report/warning-banner';
-import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { type Concern, ConcernType, concernLabel, isConcernType, toConcernType } from '@/lib/reports';
@@ -260,16 +261,26 @@ export default function ReportScreen() {
   };
 
   const deleteModal = (
-    <Dialog
-      open={showDeleteModal}
-      onOpenChange={setShowDeleteModal}
-      icon={<SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={Palette.brand.accent.default} />}
-      title="Delete this report?"
-      message="Your evidence selections and any photos you added will be deleted. This can’t be undone."
-      confirmLabel="Delete report"
-      confirmVariant="destructive"
-      onConfirm={handleDeleteReport}
-    />
+    <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+      <DialogTitle
+        icon={
+          <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={Palette.brand.accent.default} />
+        }>
+        Delete this report?
+      </DialogTitle>
+      <DialogDescription>
+        Your evidence selections and any photos you added will be deleted. This can’t be undone.
+      </DialogDescription>
+      <DialogActions>
+        <Button
+          label="Cancel"
+          variant="tertiary"
+          labelColor={Palette.text.neutral.deep}
+          onPress={() => setShowDeleteModal(false)}
+        />
+        <Button label="Delete report" variant="destructive" onPress={handleDeleteReport} />
+      </DialogActions>
+    </Dialog>
   );
 
   if (submitted) return <ReportSuccess onDone={handleSuccessDone} />;
