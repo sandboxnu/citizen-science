@@ -72,16 +72,14 @@ function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string
   );
 }
 
-/** Grey rounded pill next to the username: location and disaster type. */
+/** Grey rounded pills next to the username: disaster type, then location. */
 export function LocationPill({ name }: { name: string }) {
   return (
     <View style={styles.pill}>
       <View style={styles.locationIconSlot}>
         <Image source={require('@/assets/images/feedIcons/tag-location.svg')} style={styles.locationIcon} />
       </View>
-      <Text style={styles.pillText} numberOfLines={1}>
-        {name}
-      </Text>
+      <Text style={styles.pillText}>{name}</Text>
     </View>
   );
 }
@@ -119,10 +117,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.seven,
     borderRadius: 28,
     backgroundColor: FeedColors.pill,
-    flexShrink: 1,
   },
   locationIconSlot: { width: 12, height: 16, justifyContent: 'center' },
   locationIcon: { width: 12, height: 14.4 },
   disasterIcon: { width: 12, height: 12 },
-  pillText: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.pillText, flexShrink: 1 },
+  pillText: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.pillText },
 });
