@@ -35,6 +35,7 @@ export async function submitPostDisasterReport(
       }
       return {
         type: c.type,
+        ...(c.customLabel !== undefined && { customLabel: c.customLabel }),
         location: new GeoPoint(c.latitude, c.longitude),
         locationSource: c.locationSource,
         observedAt: Timestamp.fromDate(observedAt),

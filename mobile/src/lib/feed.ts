@@ -1,5 +1,5 @@
 import type { LatLng } from '@/lib/geo';
-import type { ConcernType, CustomConcernType, DisasterType } from '@/lib/reports';
+import { ConcernType, isConcernType, type DisasterType } from '@/lib/reports';
 
 // Feed post shapes and conversions from report documents. No Firebase or React here; api/feed.ts does the reads.
 
@@ -10,7 +10,8 @@ type TimestampLike = { toDate(): Date; toMillis(): number };
 export type FeedSlide = {
   key: string;
   photoUrl: string;
-  concernType?: ConcernType | CustomConcernType;
+  concernType?: ConcernType;
+  customLabel?: string;
   damageRating?: number; // 1-5
   description?: string;
 };
@@ -30,7 +31,8 @@ export type FeedPost = {
 type GeoPointDoc = { latitude: number; longitude: number };
 type PhotoDoc = { url: string };
 type ConcernDoc = {
-  type: ConcernType | CustomConcernType;
+  type: string;
+  customLabel?: string;
   location: GeoPointDoc;
   damageRating: number;
   description?: string;
@@ -59,7 +61,10 @@ function toSlides(id: string, data: ReportDoc): FeedSlide[] {
       (concern?.photoUrls ?? []).map((photo, pi) => ({
         key: `${id}-${ci}-${pi}`,
         photoUrl: photo.url,
-        concernType: concern.type,
+        // Types this app version doesn't know show as Other with the raw value.
+        ...(isConcernType(concern.type)
+          ? { concernType: concern.type, customLabel: concern.customLabel }
+          : { concernType: ConcernType.Other, customLabel: concern.type }),
         damageRating: concern.damageRating,
         description: concern.description,
       }))
