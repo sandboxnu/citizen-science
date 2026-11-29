@@ -10,6 +10,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 import { auth, firestore } from '@/api/firebase';
+import { SignUpFormSchema, firstFieldErrors } from '@/lib/auth-forms';
 
 type FieldErrors = Partial<Record<'firstName' | 'email' | 'username' | 'password', string>>;
 
@@ -28,22 +29,13 @@ export default function SignUpScreen() {
 
   async function handleSignUp() {
     setError(null);
-    const usernameKey = username.trim().toLowerCase();
-    const nextErrors: FieldErrors = {
-      firstName: firstName.trim() === '' ? 'Name is required.' : undefined,
-      email: email.trim() === '' ? 'Email is required.' : undefined,
-      username:
-        usernameKey === ''
-          ? 'Username is required.'
-          : /[@/]/.test(usernameKey) || usernameKey.startsWith('.')
-            ? "Username can't contain @ or /, or start with a period."
-            : undefined,
-      password: password === '' ? 'Password is required.' : undefined,
-    };
-    setFieldErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
+    const form = SignUpFormSchema.safeParse({ firstName, email, username, password });
+    if (!form.success) {
+      setFieldErrors(firstFieldErrors(form.error));
       return;
     }
+    setFieldErrors({});
+    const usernameKey = form.data.username;
 
     try {
       const usernameRef = doc(firestore, 'usernames', usernameKey);

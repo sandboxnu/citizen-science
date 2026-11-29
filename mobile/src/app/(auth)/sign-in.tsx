@@ -9,6 +9,8 @@ import { PasswordField, UsernameField } from '@/components/auth/form-field';
 import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 import { auth, firestore } from '@/api/firebase';
+import { SignInFormSchema, firebaseErrorCode, firstFieldErrors } from '@/lib/auth-forms';
+import { UsernameDocSchema } from '@/lib/users';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
@@ -24,30 +26,28 @@ export default function SignInScreen() {
 
   async function handleSignIn() {
     setError(null);
-    const nextErrors: FieldErrors = {
-      email: email.trim() === '' ? 'Username is required.' : undefined,
-      password: password === '' ? 'Password is required.' : undefined,
-    };
-    setFieldErrors(nextErrors);
-    if (Object.values(nextErrors).some(Boolean)) {
+    const form = SignInFormSchema.safeParse({ email, password });
+    if (!form.success) {
+      setFieldErrors(firstFieldErrors(form.error));
       return;
     }
+    setFieldErrors({});
 
     try {
       // Anything without an @ is a username; look up its email first.
-      let loginEmail = email.trim();
+      let loginEmail = form.data.email;
       if (!loginEmail.includes('@')) {
         const snapshot = await getDoc(doc(firestore, 'usernames', loginEmail.toLowerCase()));
-        if (!snapshot.exists()) {
+        const usernameDoc = UsernameDocSchema.safeParse(snapshot.data());
+        if (!usernameDoc.success) {
           setFieldErrors({ email: 'No account exists with this username.' });
           return;
         }
-        loginEmail = snapshot.data()?.email;
+        loginEmail = usernameDoc.data.email;
       }
       await signInWithEmailAndPassword(auth, loginEmail, password);
     } catch (err) {
-      const code = (err as { code?: string }).code;
-      switch (code) {
+      switch (firebaseErrorCode(err)) {
         case 'auth/invalid-email':
           setFieldErrors({ email: 'Enter a valid username or email.' });
           break;

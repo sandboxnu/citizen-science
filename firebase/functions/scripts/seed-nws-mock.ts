@@ -3,6 +3,7 @@ import * as path from "path";
 import * as fs from "fs";
 import { assertEmulatorRunning } from "./emulator";
 import { generateUsAlerts } from "./mock-us-alerts";
+import { NWSFeatureSchema, NWSResponseSchema, type NWSFeature } from "../src/nwsAlerts";
 
 // Points to local emulator — do not change
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
@@ -20,16 +21,12 @@ const db = admin.firestore();
 // messages, Extreme (Flash Flood Emergency) to Minor severity, watches with
 // and without a shape, and alerts missing `ends` or `instruction`.
 
-type NWSFeature = {
-  geometry: unknown | null;
-  properties: Record<string, unknown> & { id: string; sent: string };
-};
-
 const DATE_FIELDS = ["sent", "effective", "onset", "expires", "ends"];
 
-const { features }: { features: NWSFeature[] } = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "data/mock-nws-alerts.json"), "utf-8")
-);
+// Parsed like the poller parses the real API, so a bad pasted alert fails here instead of in the app.
+const features = NWSResponseSchema.parse(
+  JSON.parse(fs.readFileSync(path.join(__dirname, "data/mock-nws-alerts.json"), "utf-8"))
+).features.map((feature) => NWSFeatureSchema.parse(feature));
 
 // Shift every date in the file by the same amount so the newest alert was sent
 // now and the rest keep their timing relative to it (sent earlier, starting

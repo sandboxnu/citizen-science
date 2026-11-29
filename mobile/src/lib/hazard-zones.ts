@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import type { LatLng } from '@/lib/geo';
 
 export type { LatLng };
@@ -12,24 +14,29 @@ export type HazardZone = {
   polygons: HazardPolygon[];
 };
 
-export type HazardZoneDoc = {
-  geometry?: string;
-};
+/** A `hazard_zones/{id}` document. */
+export const HazardZoneDocSchema = z.object({ geometry: z.string().optional() });
 
-type GeoJsonPolygon = { type: 'Polygon'; coordinates: [number, number][][] };
-type GeoJsonMultiPolygon = { type: 'MultiPolygon'; coordinates: [number, number][][][] };
+// GeoJSON positions are [longitude, latitude], sometimes with an altitude after.
+const PositionSchema = z.tuple([z.number(), z.number()]).rest(z.number());
+type Ring = z.infer<typeof PositionSchema>[];
+const PolygonCoordinatesSchema = z.array(z.array(PositionSchema));
 
-const toLatLng = (ring: [number, number][]): LatLng[] =>
-  ring.map(([longitude, latitude]) => ({ latitude, longitude }));
+const GeometrySchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('Polygon'), coordinates: PolygonCoordinatesSchema }),
+  z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(PolygonCoordinatesSchema) }),
+]);
 
-const toHazardPolygon = ([outer = [], ...holes]: [number, number][][]): HazardPolygon => ({
+const toLatLng = (ring: Ring): LatLng[] => ring.map(([longitude, latitude]) => ({ latitude, longitude }));
+
+const toHazardPolygon = ([outer = [], ...holes]: Ring[]): HazardPolygon => ({
   outer: toLatLng(outer),
   holes: holes.map(toLatLng),
 });
 
+/** Parses a GeoJSON geometry string. Throws if it isn't JSON or isn't a Polygon or MultiPolygon. */
 export function parseHazardZoneGeometry(geometry: string): HazardPolygon[] {
-  const parsed = JSON.parse(geometry) as GeoJsonPolygon | GeoJsonMultiPolygon;
-
+  const parsed = GeometrySchema.parse(JSON.parse(geometry));
   if (parsed.type === 'MultiPolygon') {
     return parsed.coordinates.map(toHazardPolygon);
   }
