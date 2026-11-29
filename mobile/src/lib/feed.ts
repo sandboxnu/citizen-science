@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { LatLng } from '@/lib/geo';
-import { ConcernType, DisasterTypeSchema, isConcernType, type DisasterType } from '@/lib/reports';
+import { ConcernType, DamageRatingSchema, DisasterTypeSchema, isConcernType, type DisasterType } from '@/lib/reports';
 
 /** A Firestore Timestamp, checked by the methods used on it so lib/ needn't import Firebase. */
 export const TimestampSchema = z.custom<{ toDate(): Date; toMillis(): number }>(
@@ -38,7 +38,8 @@ const ConcernDocSchema = z.object({
   type: z.string(),
   customLabel: z.string().optional(),
   location: GeoPointDocSchema.optional(),
-  damageRating: z.number().optional(),
+  // An out-of-range rating is dropped, so the post still shows without a severity tag.
+  damageRating: DamageRatingSchema.optional().catch(undefined),
   description: z.string().optional(),
   photoUrls: z.array(PhotoDocSchema),
 });

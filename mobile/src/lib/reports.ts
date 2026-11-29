@@ -49,6 +49,9 @@ export const SEVERITY_LEVELS = [
   { label: "Critical", description: "Severe damage. Immediate danger or risk to life." },
 ] as const;
 
+/** A whole number from 1 (Low) to 5 (Critical), one per entry in SEVERITY_LEVELS. */
+export const DamageRatingSchema = z.number().int().min(1).max(5);
+
 /** The level for a 1-5 damage rating, clamped so a bad stored value still shows something. */
 export const severityLevel = (rating: number) =>
   SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
@@ -96,7 +99,7 @@ export const ConcernSchema = z
     locationSource: ValueSourceSchema,
     observedAt: z.iso.datetime(),
     observedAtSource: ValueSourceSchema,
-    damageRating: z.number().int().min(1).max(SEVERITY_LEVELS.length).optional(),
+    damageRating: DamageRatingSchema.optional(),
     description: z.string().optional(),
     photoUrls: z.array(UploadedPhotoSchema).min(1),
   })
