@@ -78,8 +78,9 @@ type ReportDoc = {
 // Post-disaster reports become one slide per (concern, photo) so each photo shows its own evidence tags and caption.
 function toSlides(id: string, data: ReportDoc): FeedSlide[] {
   if (data.concerns) {
+    // Rules can't validate list items, so skip malformed concerns rather than fail the whole page.
     return data.concerns.flatMap((concern, ci) =>
-      concern.photoUrls.map((photo, pi) => ({
+      (concern?.photoUrls ?? []).map((photo, pi) => ({
         key: `${id}-${ci}-${pi}`,
         photoUrl: photo.url,
         concernType: concern.type,
@@ -139,6 +140,17 @@ export const cursorHasMore = (cursor: FeedCursor) => cursor.chunks.some((c) => !
  * advances the cursor in place.
  */
 export async function fetchFeedPage(cursor: FeedCursor): Promise<FeedPost[]> {
+  // Restored on failure, so a retry doesn't skip reports from a round that succeeded.
+  const saved = cursor.chunks.map((chunk) => ({ ...chunk }));
+  try {
+    return await fetchRounds(cursor);
+  } catch (err) {
+    cursor.chunks = saved;
+    throw err;
+  }
+}
+
+async function fetchRounds(cursor: FeedCursor): Promise<FeedPost[]> {
   const posts: FeedPost[] = [];
   for (let attempt = 0; attempt < MAX_FETCHES_PER_PAGE && posts.length < FEED_PAGE_SIZE; attempt++) {
     const open = cursor.chunks.filter((c) => !c.done);
@@ -218,7 +230,9 @@ export function useFeed(userId: string | undefined) {
       try {
         // Fresh cursor (and location) for the first page; a refresh may have moved the user.
         const current = mode === 'more' && cursor.current ? cursor.current : createFeedCursor(await getFeedCenter());
-        const page = await fetchFeedPage(current);
+        // A page can be empty when every candidate is outside the radius; keep going so older nearby reports load.
+        let page = await fetchFeedPage(current);
+        while (page.length === 0 && cursorHasMore(current)) page = await fetchFeedPage(current);
         if (gen !== generation.current) return;
         cursor.current = current;
         setHasMore(cursorHasMore(current));
