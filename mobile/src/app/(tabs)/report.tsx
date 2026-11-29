@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { deleteReportPhotos, submitPostDisasterReport, uploadReportPhoto } from '@/api/reports';
 import { AddEvidenceRow, EvidenceRow, type EvidenceOption, SelectedEvidenceCard } from '@/components/report/evidence-options';
 import { CloseReportButton } from '@/components/report/close-report-button';
-import { DeleteReportModal } from '@/components/report/delete-report-modal';
 import { DisasterTile } from '@/components/report/disaster-tile';
 import {
   emptyEvidenceDetails,
@@ -17,7 +16,8 @@ import {
 } from '@/components/report/evidence-details-step';
 import { ReportSuccess } from '@/components/report/report-success';
 import { WarningBanner } from '@/components/report/warning-banner';
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { Dialog } from '@/components/ui/dialog';
+import { FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { type Concern, ConcernType, isConcernType, toConcernType } from '@/lib/reports';
 
@@ -268,10 +268,15 @@ export default function ReportScreen() {
   };
 
   const deleteModal = (
-    <DeleteReportModal
-      visible={showDeleteModal}
-      onClose={() => setShowDeleteModal(false)}
-      onDelete={handleDeleteReport}
+    <Dialog
+      open={showDeleteModal}
+      onOpenChange={setShowDeleteModal}
+      icon={<SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={Palette.brand.accent.default} />}
+      title="Delete this report?"
+      message="Your evidence selections and any photos you added will be deleted. This can’t be undone."
+      confirmLabel="Delete report"
+      confirmVariant="destructive"
+      onConfirm={handleDeleteReport}
     />
   );
 

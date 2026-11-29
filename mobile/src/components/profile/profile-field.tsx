@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View, TextInput } from 'react-native';
 import { useState } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 
 type ProfileFieldProps = {
@@ -56,12 +57,8 @@ export function EditingField({ label, initialValue, onCancel, onSave }: EditingF
         accessibilityLabel={label}
       />
       <View style={styles.editingActions}>
-        <Pressable style={styles.cancelButton} onPress={onCancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
-        <Pressable style={styles.saveButton} onPress={() => onSave(value)}>
-          <Text style={styles.saveText}>Save</Text>
-        </Pressable>
+        <Button label="Cancel" variant="tertiary" onPress={onCancel} />
+        <Button label="Save" onPress={() => onSave(value)} />
       </View>
     </View>
   );
@@ -112,18 +109,4 @@ const styles = StyleSheet.create({
     color: ProfileColors.text,
   },
   editingActions: { flexDirection: 'row', gap: Spacing.two },
-  cancelButton: {
-    backgroundColor: ProfileColors.background,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  cancelText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.primary },
-  saveButton: {
-    backgroundColor: ProfileColors.primary,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  saveText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.onPrimary },
 });

@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/auth-sheet';
 import { PasswordField, UsernameField } from '@/components/auth/form-field';
+import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 import { auth, firestore } from '@/api/firebase';
 
@@ -96,9 +97,7 @@ export default function SignInScreen() {
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <Pressable style={styles.button} onPress={handleSignIn}>
-        <Text style={styles.buttonText}>Login</Text>
-      </Pressable>
+      <Button label="Login" onPress={handleSignIn} style={styles.button} />
 
       <Link href="/(auth)/sign-up" asChild>
         <Pressable style={styles.signUp}>
@@ -112,14 +111,7 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end' },
   error: { color: AuthColors.error, fontFamily: FontFamily.regular, fontSize: 14 },
-  button: {
-    backgroundColor: AuthColors.primary,
-    paddingVertical: Spacing.ten,
-    borderRadius: Spacing.two,
-    alignItems: 'center',
-    marginTop: Spacing.four,
-  },
-  buttonText: { color: AuthColors.signInButtonText, fontFamily: FontFamily.regular, fontSize: 14 },
+  button: { marginTop: Spacing.four },
   signUp: { marginTop: 6 },
   link: { color: AuthColors.primary, fontFamily: FontFamily.regular, fontSize: 14 },
   centered: { textAlign: 'center', fontFamily: FontFamily.regular, fontSize: 14, color: AuthColors.primary },

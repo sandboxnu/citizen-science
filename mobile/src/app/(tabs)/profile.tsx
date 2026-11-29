@@ -1,13 +1,15 @@
 import { signOut } from '@react-native-firebase/auth';
 import { deleteField, doc, onSnapshot, updateDoc } from '@react-native-firebase/firestore';
+import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { auth, firestore } from '@/api/firebase';
-import { ConfirmModal } from '@/components/profile/confirm-modal';
 import { EditingField, ProfileField } from '@/components/profile/profile-field';
 import { TabButton } from '@/components/profile/profile-tab-button';
+import { Dialog } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -139,12 +141,8 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.actions}>
-              <Pressable style={styles.deleteButton} onPress={() => setDialog('deleteAccount')}>
-                <Text style={styles.deleteText}>Delete account</Text>
-              </Pressable>
-              <Pressable style={styles.signOutButton} onPress={() => setDialog('signOut')}>
-                <Text style={styles.signOutText}>Sign out</Text>
-              </Pressable>
+              <Button label="Delete account" variant="tertiary" onPress={() => setDialog('deleteAccount')} />
+              <Button label="Sign out" variant="secondary" onPress={() => setDialog('signOut')} />
             </View>
           </>
         ) : (
@@ -153,28 +151,24 @@ export default function ProfileScreen() {
         )}
       </ScrollView>
 
-      <ConfirmModal
-        visible={dialog === 'signOut'}
-        icon={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }}
-        iconColor={ProfileColors.primary}
+      <Dialog
+        open={dialog === 'signOut'}
+        onOpenChange={(open) => !open && setDialog(null)}
+        icon={<SymbolView name={{ ios: 'rectangle.portrait.and.arrow.right', android: 'logout', web: 'logout' }} size={18} tintColor={ProfileColors.primary} />}
         title="Signout"
         message="Are you sure you want to sign out?"
         confirmLabel="Sign out"
-        confirmColor={ProfileColors.primary}
         cancelColor={ProfileColors.primary}
-        onCancel={() => setDialog(null)}
         onConfirm={handleSignOut}
       />
-      <ConfirmModal
-        visible={dialog === 'deleteAccount'}
-        icon={{ ios: 'trash', android: 'delete', web: 'delete' }}
-        iconColor={ProfileColors.destructive}
+      <Dialog
+        open={dialog === 'deleteAccount'}
+        onOpenChange={(open) => !open && setDialog(null)}
+        icon={<SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={ProfileColors.destructive} />}
         title="Delete your account?"
         message="Your account and all associated data will be permanently deleted. This action cannot be undone."
         confirmLabel="Delete account"
-        confirmColor={ProfileColors.destructive}
-        cancelColor={ProfileColors.text}
-        onCancel={() => setDialog(null)}
+        confirmVariant="destructive"
         onConfirm={handleDeleteAccount}
       />
     </SafeAreaView>
@@ -212,14 +206,5 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginTop: Spacing.twelve,
   },
-  deleteButton: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.ten },
-  deleteText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.primary },
-  signOutButton: {
-    backgroundColor: ProfileColors.signOutBackground,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  signOutText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.signOutText },
   emptyText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.label, marginTop: Spacing.three },
 });

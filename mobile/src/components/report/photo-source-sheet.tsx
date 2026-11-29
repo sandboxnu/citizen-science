@@ -1,7 +1,7 @@
 import { Image, type ImageSource } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ReportSheet } from '@/components/report/report-sheet';
+import { Sheet } from '@/components/ui/sheet';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
 
 export type PhotoSource = 'camera' | 'library' | 'previous';
@@ -25,7 +25,7 @@ export function PhotoSourceSheet({
   onDismiss,
 }: PhotoSourceSheetProps) {
   return (
-    <ReportSheet visible={visible} onClose={onClose} onDismiss={onDismiss}>
+    <Sheet visible={visible} onClose={onClose} onDismiss={onDismiss}>
       <View style={styles.options}>
         <SourceRow
           icon={require('@/assets/images/reportIcons/camera.svg')}
@@ -51,7 +51,7 @@ export function PhotoSourceSheet({
       <Pressable style={styles.cancel} onPress={onClose} accessibilityRole="button">
         <Text style={styles.cancelText}>Cancel</Text>
       </Pressable>
-    </ReportSheet>
+    </Sheet>
   );
 }
 

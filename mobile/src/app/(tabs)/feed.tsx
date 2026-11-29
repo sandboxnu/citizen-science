@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedEmptyState } from '@/components/feed/feed-empty-state';
 import { FeedPost } from '@/components/feed/feed-post';
 import { FeedSeparator } from '@/components/feed/feed-separator';
-import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
+import { SearchBar } from '@/components/ui/search-bar';
+import { FeedColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useFeed } from '@/hooks/use-feed';
 
@@ -47,20 +48,14 @@ export default function FeedScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <View style={styles.search}>
-          <Image source={require('@/assets/images/mapIcons/search.svg')} style={styles.searchIcon} />
-          {/* TODO: search and filters aren't wired to the feed query yet. */}
-          <TextInput
-            style={styles.searchInput}
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search incident, address, or place..."
-            placeholderTextColor={FeedColors.searchPlaceholder}
-            autoCorrect={false}
-            returnKeyType="search"
-            accessibilityLabel="Search feed"
-          />
-        </View>
+        {/* TODO: search and filters aren't wired to the feed query yet. */}
+        <SearchBar
+          style={styles.search}
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search incident, address, or place..."
+          accessibilityLabel="Search feed"
+        />
         <Pressable style={styles.filterButton} hitSlop={4} accessibilityRole="button" accessibilityLabel="Filter feed">
           <Image source={require('@/assets/images/feedIcons/filter.svg')} style={styles.filterIcon} />
         </Pressable>
@@ -97,26 +92,7 @@ const styles = StyleSheet.create({
     padding: Spacing.two,
     backgroundColor: FeedColors.header,
   },
-  search: {
-    flex: 1,
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.ten,
-    borderRadius: 8,
-    borderWidth: 0.5,
-    borderColor: FeedColors.searchBorder,
-    backgroundColor: FeedColors.background,
-  },
-  searchIcon: { width: 16, height: 16 },
-  searchInput: {
-    flex: 1,
-    padding: 0,
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    color: FeedColors.username,
-  },
+  search: { flex: 1 },
   filterButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   filterIcon: { width: 24, height: 24 },
   list: { paddingTop: Spacing.three, paddingBottom: Spacing.five },
