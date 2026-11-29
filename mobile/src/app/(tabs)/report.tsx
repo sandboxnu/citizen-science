@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { BorderWidth, FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { type Concern, ConcernType, concernLabel, isConcernType, toConcernType } from '@/lib/reports';
+import { type Concern, ConcernType, concernLabel, toConcern } from '@/lib/reports';
 
 type DisasterType = 'flooding';
 
@@ -43,12 +43,13 @@ const DISASTER_TYPES: {
   },
 ];
 
-// Evidence the user typed in themselves is kept in state as `custom:<what they typed>`, so the card can show their
-// original text.
+// Selection key for evidence the user typed in themselves. Only used on this screen; it's saved as Other.
 const CUSTOM_EVIDENCE_PREFIX = 'custom:';
 const MAX_CUSTOM_EVIDENCE_LENGTH = 100;
 
 const isCustomEvidence = (value: string) => value.startsWith(CUSTOM_EVIDENCE_PREFIX);
+
+type SelectedEvidence = { value: string; type: ConcernType; customLabel?: string; title: string };
 
 const EVIDENCE_OPTIONS: Record<DisasterType, EvidenceOption[]> = {
   flooding: [
@@ -131,17 +132,22 @@ export default function ReportScreen() {
   }, [disasterType, evidenceQuery, evidence]);
 
   const selectedEvidence = disasterType
-    ? evidence.flatMap((value) => {
-        if (isCustomEvidence(value)) return [{ value, title: value.slice(CUSTOM_EVIDENCE_PREFIX.length) }];
+    ? evidence.flatMap((value): SelectedEvidence[] => {
+        if (isCustomEvidence(value)) {
+          const customLabel = value.slice(CUSTOM_EVIDENCE_PREFIX.length);
+          return [{ value, type: ConcernType.Other, customLabel, title: concernLabel(ConcernType.Other, customLabel) }];
+        }
         const option = EVIDENCE_OPTIONS[disasterType].find((o) => o.value === value);
-        return option ? [{ value, title: concernLabel(option.value) }] : [];
+        return option ? [{ value, type: option.value, title: concernLabel(option.value) }] : [];
       })
     : [];
 
   const trimmedQuery = evidenceQuery.trim().slice(0, MAX_CUSTOM_EVIDENCE_LENGTH);
-  const queryType = toConcernType(trimmedQuery);
-  const alreadySelected = selectedEvidence.some((e) => toConcernType(e.title).toLowerCase() === queryType.toLowerCase());
-  const canAddCustomEvidence = queryType !== '' && evidenceOptions.length === 0 && !alreadySelected;
+  const queryConcern = toConcern(trimmedQuery);
+  const alreadySelected = selectedEvidence.some(
+    (e) => e.type === queryConcern.type && e.customLabel?.toLowerCase() === queryConcern.customLabel?.toLowerCase()
+  );
+  const canAddCustomEvidence = trimmedQuery !== '' && evidenceOptions.length === 0 && !alreadySelected;
 
   const handleSelectType = (type: DisasterType) => {
     setEvidence([]);
@@ -159,7 +165,8 @@ export default function ReportScreen() {
   };
 
   const addCustomEvidence = () => {
-    const value = isConcernType(queryType) ? queryType : `${CUSTOM_EVIDENCE_PREFIX}${trimmedQuery}`;
+    const value =
+      queryConcern.type === ConcernType.Other ? `${CUSTOM_EVIDENCE_PREFIX}${queryConcern.customLabel}` : queryConcern.type;
     setEvidence((current) => (current.includes(value) ? current : [...current, value]));
     setEvidenceQuery('');
     searchInputRef.current?.blur();
@@ -175,7 +182,6 @@ export default function ReportScreen() {
     if (hasProgress) setShowDeleteModal(true);
   };
 
-  // The X always leaves the report flow, asking first if there's anything to lose.
   const handleClose = () => {
     if (hasProgress) setShowDeleteModal(true);
     else router.navigate('/');
@@ -226,7 +232,8 @@ export default function ReportScreen() {
         evidenceDetails.map(async ({ evidence: e, details: d, location, observedAt }) => {
           const description = d.description.trim();
           return {
-            type: isCustomEvidence(e.value) ? toConcernType(e.title) : e.value,
+            type: e.type,
+            ...(e.customLabel && { customLabel: e.customLabel }),
             latitude: location.latitude,
             longitude: location.longitude,
             locationSource: d.locationSource,
@@ -415,7 +422,7 @@ export default function ReportScreen() {
                 {selectedEvidence.map((option) => (
                   <SelectedEvidenceCard
                     key={option.value}
-                    title={concernLabel(option.value)}
+                    title={option.title}
                     onRemove={() => removeEvidence(option.value)}
                   />
                 ))}

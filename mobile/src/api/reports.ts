@@ -34,6 +34,7 @@ export async function submitPostDisasterReport(
       }
       return {
         type: c.type,
+        ...(c.customLabel !== undefined && { customLabel: c.customLabel }),
         location: new GeoPoint(c.latitude, c.longitude),
         locationSource: c.locationSource,
         observedAt: Timestamp.fromDate(observedAt),
@@ -63,7 +64,6 @@ export async function submitPostDisasterReport(
     });
   return ref.id;
 }
-
 
 export async function submitDuringDisasterReport(
   input: SubmitDuringDisasterReportInput
@@ -99,8 +99,6 @@ export async function submitDuringDisasterReport(
   });
 }
 
-
-
 const CONTENT_TYPES: Record<string, string> = {
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -112,8 +110,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 export type UploadedReportPhoto = { url: string; path: string };
 
-// Uploads a local photo to reports/{uid}/ in Storage and returns its download URL, plus its path so a failed
-// submission can delete it again.
+// Also returns the Storage path, so a failed submission can delete the photo.
 export async function uploadReportPhoto(userId: string, localUri: string): Promise<UploadedReportPhoto> {
   const extension = localUri.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
   const contentType = CONTENT_TYPES[extension] ?? 'image/jpeg';

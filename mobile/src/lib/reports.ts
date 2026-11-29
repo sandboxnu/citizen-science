@@ -12,10 +12,9 @@ export type SubmitDuringDisasterReportInput = {
   locationSource: LocationSource;
   observedAt: string; // auto-captured, user-editable in the UI
   observedAtSource: ObservedAtSource;
-  photoUrls: { url: string; latitude: number; longitude: number }[]; // already-uploaded Storage URLs and locations 
+  photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
   description?: string;
 };
-
 
 /** Evidence types the app offers. The values are what's stored in Firestore, so don't change them. */
 export enum ConcernType {
@@ -27,6 +26,8 @@ export enum ConcernType {
   CropDamage = "crop_damage",
   PowerUtilityDamage = "power_utility_damage",
   SubmergedVehicle = "submerged_vehicle",
+  /** Evidence the user typed in themselves. Their text goes in `customLabel`. */
+  Other = "other",
 }
 
 export const CONCERN_LABELS: Record<ConcernType, string> = {
@@ -38,38 +39,39 @@ export const CONCERN_LABELS: Record<ConcernType, string> = {
   [ConcernType.CropDamage]: "Crop Damage",
   [ConcernType.PowerUtilityDamage]: "Power or Utility Damage",
   [ConcernType.SubmergedVehicle]: "Submerged Vehicle",
+  [ConcernType.Other]: "Other",
 };
-
-/** Evidence the user typed in themselves ("Other"), stored as they typed it. */
-export type CustomConcernType = string & {};
 
 const CONCERN_TYPES: readonly string[] = Object.values(ConcernType);
 
 export const isConcernType = (type: string): type is ConcernType => CONCERN_TYPES.includes(type);
 
-export const concernLabel = (type: ConcernType | CustomConcernType): string =>
-  isConcernType(type) ? CONCERN_LABELS[type] : type;
+export const concernLabel = (type: ConcernType, customLabel?: string): string =>
+  type === ConcernType.Other && customLabel
+    ? customLabel.charAt(0).toUpperCase() + customLabel.slice(1)
+    : CONCERN_LABELS[type];
 
-// Typed text that matches a known type's label (ignoring case and extra spaces) becomes that type, so "standing
-// water" isn't stored as custom evidence.
-export const toConcernType = (text: string): ConcernType | CustomConcernType => {
+// Typed text that matches a built-in label (ignoring case and extra spaces) becomes that type, so "standing
+// water" isn't stored as Other.
+export const toConcern = (text: string): { type: ConcernType; customLabel?: string } => {
   const cleaned = text.trim().replace(/\s+/g, " ");
   const match = (Object.keys(CONCERN_LABELS) as ConcernType[]).find(
-    (type) => CONCERN_LABELS[type].toLowerCase() === cleaned.toLowerCase()
+    (type) => type !== ConcernType.Other && CONCERN_LABELS[type].toLowerCase() === cleaned.toLowerCase()
   );
-  return match ?? cleaned;
+  return match ? { type: match } : { type: ConcernType.Other, customLabel: cleaned };
 };
 
 export type Concern = {
-  type: ConcernType | CustomConcernType;
+  type: ConcernType;
+  customLabel?: string; // only for ConcernType.Other
   latitude: number;
   longitude: number;
   locationSource: LocationSource;
   observedAt: string; // auto-captured, user-editable in the UI
   observedAtSource: ObservedAtSource;
-  damageRating: number; // required, 1-5
-  description?: string; // optional
-  photoUrls: { url: string; latitude: number; longitude: number }[]; // already-uploaded Storage URLs and locations, multiple per concern
+  damageRating: number; // 1-5
+  description?: string;
+  photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
 };
 
 export type SubmitPostDisasterReportInput = {

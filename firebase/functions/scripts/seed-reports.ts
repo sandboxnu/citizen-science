@@ -45,16 +45,16 @@ const FAR: Place[] = [
   { name: "New York", latitude: 40.7128, longitude: -74.006 },
 ];
 
-const CONCERNS = [
-  "standing_water",
-  "high_waterline",
-  "impassable_roadway",
-  "building_water_damage",
-  "infrastructure_damage",
-  "power_utility_damage",
-  "submerged_vehicle",
-  "crop_damage",
-  "Sinkhole", // custom "Other" evidence, stored as typed
+const CONCERNS: { type: string; customLabel?: string }[] = [
+  { type: "standing_water" },
+  { type: "high_waterline" },
+  { type: "impassable_roadway" },
+  { type: "building_water_damage" },
+  { type: "infrastructure_damage" },
+  { type: "power_utility_damage" },
+  { type: "submerged_vehicle" },
+  { type: "crop_damage" },
+  { type: "other", customLabel: "sinkhole" }, // typed lowercase; the app capitalizes it for display
 ];
 
 const CAPTIONS = [
@@ -111,7 +111,7 @@ function report(i: number, place: Place, user: { uid: string; username: string }
   const concerns = Array.from({ length: concernCount }, (_, c) => {
     const text = CAPTIONS[(i + c) % CAPTIONS.length];
     return {
-      type: CONCERNS[(i + c) % CONCERNS.length],
+      ...CONCERNS[(i + c) % CONCERNS.length],
       location: new GeoPoint(at.latitude, at.longitude),
       locationSource: "photo",
       observedAt: createdAt,

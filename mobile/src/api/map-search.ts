@@ -19,10 +19,8 @@ const MAX_GEOCODE_CANDIDATES = 5;
 // MapKit ranks suggestions inside this radius of the user first; farther ones still appear.
 const SEARCH_BIAS_RADIUS_METERS = 50_000;
 
-// Places matching `query`, nearby ones first. Uses Apple Maps search where it's built in (iOS),
-// which lists every match ("31 Mohave Rd" in Worcester and Medfield) plus businesses and
-// landmarks; elsewhere falls back to the platform geocoder. Resolves to null when the search
-// itself failed (offline, service error), so callers can tell that apart from no matches.
+// Apple Maps search on iOS (lists every match plus businesses), the platform geocoder elsewhere. Null when the
+// search itself failed, as opposed to [] for no matches.
 export async function searchPlaces(query: string, origin: LatLng): Promise<PlaceResult[] | null> {
   return PlaceSearch ? searchMapKit(PlaceSearch, query, origin) : searchGeocoder(query, origin);
 }

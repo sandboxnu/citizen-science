@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
 import { BorderWidth, FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { ConcernType, concernLabel, isConcernType, type CustomConcernType, type DisasterType } from '@/lib/reports';
+import { ConcernType, concernLabel, type DisasterType } from '@/lib/reports';
 
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
   return (
@@ -26,15 +26,11 @@ const EVIDENCE_ICONS: Record<ConcernType, ImageSource> = {
   [ConcernType.PowerUtilityDamage]: require('@/assets/images/feedIcons/power-utility-damage.svg'),
   [ConcernType.SubmergedVehicle]: require('@/assets/images/feedIcons/submerged-vehicle.svg'),
   [ConcernType.CropDamage]: require('@/assets/images/feedIcons/crop-damage.svg'),
+  [ConcernType.Other]: require('@/assets/images/feedIcons/other.svg'),
 };
 
-export function EvidenceTag({ type }: { type: ConcernType | CustomConcernType }) {
-  return (
-    <OutlinedTag
-      icon={isConcernType(type) ? EVIDENCE_ICONS[type] : require('@/assets/images/feedIcons/other.svg')}
-      label={concernLabel(type)}
-    />
-  );
+export function EvidenceTag({ type, customLabel }: { type: ConcernType; customLabel?: string }) {
+  return <OutlinedTag icon={EVIDENCE_ICONS[type]} label={concernLabel(type, customLabel)} />;
 }
 
 // Figma: High and Critical are orange.

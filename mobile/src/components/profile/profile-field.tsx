@@ -41,7 +41,6 @@ type EditingFieldProps = {
   onCancel: () => void;
   onSave: (value: string) => void;
 };
-// Inline editor that replaces a field's card while it's being edited.
 export function EditingField({ label, initialValue, onCancel, onSave }: EditingFieldProps) {
   const [value, setValue] = useState(initialValue);
 
