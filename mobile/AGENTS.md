@@ -84,12 +84,14 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
 
 ## Comments
 
-Keep comments for what the code can't say:
+Write as few comments as possible. Clear names and small functions should carry the meaning; add a comment only for
+what the code can't say:
 - where the code differs from Figma
 - external constraints (Firestore limits, rate limits, platform quirks)
 - non-obvious workarounds
 
-Don't restate the code or the function name, and don't write comments that only name the matching Figma component.
+Keep each one short: one line where possible, plain words, no filler. Don't restate the code or the function name,
+don't document obvious props, and don't write comments that only name the matching Figma component.
 
 ## Before you open a PR
 
