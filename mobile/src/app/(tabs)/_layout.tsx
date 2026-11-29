@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: Spacing.three,
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.eleven,
     backgroundColor: NavBarColors.background,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: NavBarColors.border,

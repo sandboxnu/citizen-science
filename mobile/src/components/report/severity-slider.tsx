@@ -102,7 +102,7 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 15, paddingHorizontal: Spacing.four },
+  container: { gap: Spacing.three, paddingHorizontal: Spacing.four },
   question: { fontFamily: FontFamily.medium, fontSize: 16, lineHeight: 19.2, color: ReportColors.textPrimary },
   slider: { height: THUMB_SIZE + Spacing.two, justifyContent: 'center' },
   track: {

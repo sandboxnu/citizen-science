@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end' },
   error: { color: AuthColors.error, fontFamily: FontFamily.regular, fontSize: 14 },
   button: { marginTop: Spacing.four },
-  signUp: { marginTop: 6 },
+  signUp: { marginTop: Spacing.two },
   link: { color: AuthColors.primary, fontFamily: FontFamily.regular, fontSize: 14 },
   centered: { textAlign: 'center', fontFamily: FontFamily.regular, fontSize: 14, color: AuthColors.primary },
 });

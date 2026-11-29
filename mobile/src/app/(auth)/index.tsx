@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     paddingTop: Spacing.nine,
-    paddingBottom: 36,
+    paddingBottom: Spacing.twelve,
     paddingHorizontal: Spacing.four,
     justifyContent: 'space-between',
   },

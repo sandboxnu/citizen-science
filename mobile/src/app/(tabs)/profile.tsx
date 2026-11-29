@@ -204,7 +204,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: ProfileColors.background },
   content: {
-    paddingHorizontal: 20,
+    paddingHorizontal: Spacing.eleven,
     paddingTop: Spacing.five,
     paddingBottom: Spacing.four,
   },

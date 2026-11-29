@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 28,
     borderRadius: 14,
-    padding: 2,
+    padding: Spacing.half,
     justifyContent: 'center',
   },
   toggleOn: { backgroundColor: Palette.brand.primary.default },
