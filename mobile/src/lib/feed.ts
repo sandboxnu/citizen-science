@@ -1,12 +1,8 @@
 import type { LatLng } from '@/lib/geo';
 import type { ConcernType, CustomConcernType, DisasterType } from '@/lib/reports';
 
-// Feed post shapes and conversions from report documents. No Firebase or React here; api/feed.ts does the reads.
-
-/** A Firestore Timestamp, described by the methods used on it. */
 type TimestampLike = { toDate(): Date; toMillis(): number };
 
-/** One page in a post's photo carousel. Tags and caption follow the photo on screen. */
 export type FeedSlide = {
   key: string;
   photoUrl: string;
@@ -19,7 +15,6 @@ export type FeedPost = {
   id: string;
   userId: string;
   username?: string;
-  // Neighborhood/city name, shown as the location pill. Not stored on reports yet.
   placeName?: string;
   disasterType: DisasterType;
   createdAt: Date | null;
@@ -43,9 +38,7 @@ export type ReportDoc = {
   geohash4?: string;
   username?: string;
   placeName?: string;
-  // Post-disaster reports
   concerns?: ConcernDoc[];
-  // During-disaster reports
   location?: GeoPointDoc;
   photos?: PhotoDoc[];
   description?: string;
@@ -71,7 +64,6 @@ function toSlides(id: string, data: ReportDoc): FeedSlide[] {
   }));
 }
 
-/** Turns a report document into a feed post. */
 export function toFeedPost(id: string, data: ReportDoc): FeedPost {
   // Post-disaster reports are placed by their first concern, matching how `geohash4` is chosen on submit.
   const point = data.location ?? data.concerns?.[0]?.location;

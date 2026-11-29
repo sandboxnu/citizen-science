@@ -1,6 +1,5 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 
-/** Moves a calendar to the month of `date` whenever `date` changes, so a newly picked date is on screen. */
 export function useFollowDate(date: Date | null, setMonth: Dispatch<SetStateAction<Date>>) {
   const key = date?.getTime() ?? null;
   const prevKey = useRef(key);

@@ -14,10 +14,7 @@ export type FilterChipProps = {
   trailingAccessibilityLabel?: string;
 };
 
-/**
- * Design-system filter chip (Figma "Map Overlay & Timeframe Button"): a rounded pill, white by default and blue when
- * active. With `onTrailingPress`, the trailing icon is its own button (e.g. an x that removes an applied filter).
- */
+/** Figma "Map Overlay & Timeframe Button". With `onTrailingPress`, the trailing icon is its own button. */
 export function FilterChip({
   label,
   active,

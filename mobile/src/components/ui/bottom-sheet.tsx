@@ -17,30 +17,25 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Palette, Spacing } from '@/constants/theme';
 
-// Drag the sheet down this far (or flick it this fast) to close it.
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 1000;
 
 type BottomSheetProps = {
   visible: boolean;
-  /** Called when the user taps the backdrop, drags the sheet down, or presses Android back. */
   onClose: () => void;
   /** iOS only: fires once the sheet has fully closed, so another modal or picker can be presented. */
   onDismiss?: () => void;
-  /** Rendered under the handle. Dragging it closes the sheet, like the handle. */
+  /** Also a drag handle. */
   header?: ReactNode;
   children?: ReactNode;
-  /** The panel's padding, gap, etc. Bottom padding already covers the home indicator. */
   style?: StyleProp<ViewStyle>;
-  /** Tallest the sheet may grow, as a fraction of the screen. Default 0.9. */
   maxHeightRatio?: number;
   accessibilityLabel?: string;
 };
 
 /**
- * Design-system bottom sheet (the Figma "pop up", a.k.a. the half-screen popup): a dimmed backdrop and a white panel that slides up from the
- * bottom with a drag handle. Tap the backdrop or drag the handle (or `header`) down to close. Used by the map overlay
- * and timeframe filters, the alert details, and the report photo picker.
+ * The half-screen popup. Not a Figma library component: designers draw it by hand on each screen as a frame named
+ * "pop up" (24px top corners). Sized to its content, up to 90% of the screen.
  */
 export function BottomSheet({
   visible,

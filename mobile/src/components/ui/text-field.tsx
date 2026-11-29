@@ -7,15 +7,11 @@ import { Palette, Spacing, Type } from '@/constants/theme';
 export type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   required?: boolean;
-  /** Shows the error border and this message under the field. */
   error?: string;
   style?: ViewStyle;
 };
 
-/**
- * Design-system text input (Figma "Text input"): label, box, and an optional error message. The border follows the
- * Figma states: grey by default, blue while focused, orange on error. Tapping the label focuses the input.
- */
+/** Figma "Text input" (default, focused and error states). */
 export function TextField({ label, required, error, style, onFocus, onBlur, ...inputProps }: TextFieldProps) {
   const labelId = useId();
   const input = useRef<ComponentRef<typeof TextInput>>(null);

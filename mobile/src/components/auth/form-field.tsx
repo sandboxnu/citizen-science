@@ -1,6 +1,5 @@
 import { TextField, type TextFieldProps } from '@/components/ui/text-field';
 
-/** A design-system TextField whose label defaults to the field's usual name. */
 export type PresetFieldProps = Omit<TextFieldProps, 'label'> & { label?: string };
 
 export function UsernameField({ label = 'Username', ...props }: PresetFieldProps) {

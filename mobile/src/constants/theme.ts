@@ -274,9 +274,8 @@ export const Spacing = {
 export const MaxContentWidth = 800;
 
 /**
- * Design-system color tokens, named after the variables in the Sightline Design System Figma file
- * (e.g. `brand/primary/default` -> `Palette.brand.primary.default`). Shared components in components/ui use these;
- * prefer them over the per-feature color sets above in new code.
+ * Named after the Sightline Design System Figma variables (`brand/primary/default` -> `Palette.brand.primary.default`).
+ * Prefer these over the per-feature color sets above in new code.
  */
 export const Palette = {
   brand: {
@@ -295,7 +294,7 @@ export const Palette = {
   backdrop: 'rgba(0,0,0,0.35)',
 } as const;
 
-/** Design-system type scale (Figma "Type/..." variables). Line heights are 1.2x where the design sets one. */
+/** Figma "Type/..." variables. */
 export const Type = {
   title: { fontFamily: FontFamily.semiBold, fontSize: 20 },
   heading: { fontFamily: FontFamily.regular, fontSize: 16, lineHeight: 19.2 },

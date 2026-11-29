@@ -6,7 +6,6 @@ import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { ConcernType, isConcernType, type CustomConcernType, type DisasterType } from '@/lib/reports';
 
-/** Outlined tag under a post's photo: an icon and a label. `accent` makes the label orange. */
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
   return (
     <View style={styles.tag}>
@@ -44,7 +43,6 @@ const EVIDENCE: Record<ConcernType, { label: string; icon: ImageSource }> = {
 // Custom evidence is stored snake_cased (see toConcernType), so turn it back into words.
 const humanize = (type: string) => type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
-/** Outlined evidence-type tag. Custom ("Other") evidence shows the user's text with the disaster-type icon. */
 export function EvidenceTag({ type }: { type: ConcernType | CustomConcernType }) {
   const known = isConcernType(type) ? EVIDENCE[type] : null;
   return (
@@ -55,7 +53,7 @@ export function EvidenceTag({ type }: { type: ConcernType | CustomConcernType })
   );
 }
 
-/** Outlined "Severity: X" tag. High and Critical are orange. */
+// Figma: High and Critical are orange.
 export function SeverityTag({ rating }: { rating: number }) {
   const level = SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
   const accent = level.label === 'High' || level.label === 'Critical';
@@ -68,7 +66,6 @@ export function SeverityTag({ rating }: { rating: number }) {
   );
 }
 
-/** Grey rounded pill next to the username, with an icon and a label. */
 function FeedPill({ icon, label }: { icon: ReactNode; label: string }) {
   return (
     <View style={styles.pill}>
@@ -80,7 +77,6 @@ function FeedPill({ icon, label }: { icon: ReactNode; label: string }) {
   );
 }
 
-/** Where the report was made, as a neighborhood or city name. */
 export function LocationPill({ name }: { name: string }) {
   return (
     <FeedPill

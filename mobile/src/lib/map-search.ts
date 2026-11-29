@@ -2,7 +2,6 @@ import type { LocationGeocodedAddress } from 'expo-location';
 
 import { distanceMeters, type LatLng } from '@/lib/geo';
 
-// Place-search result types and fuzzy matching of geocoder addresses. No Expo calls here; api/map-search.ts searches.
 
 // How specific a result is, from the address fields the query matched.
 export type PlaceKind = 'address' | 'postalCode' | 'city' | 'region' | 'country';

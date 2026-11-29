@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Palette, Spacing } from '@/constants/theme';
 
-/** Design-system on/off switch (Figma "Toggle Button"): blue when on, grey when off. */
+/** Figma "Toggle Button". */
 export function Toggle({ value, onChange, label }: { value: boolean; onChange: (value: boolean) => void; label: string }) {
   return (
     <Pressable

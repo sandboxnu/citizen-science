@@ -7,13 +7,12 @@ import { Palette, Spacing, Type } from '@/constants/theme';
 type SearchBarProps = Omit<TextInputProps, 'style'> & {
   value: string;
   onChangeText: (text: string) => void;
-  /** Shows a clear (x) button while there's text. Defaults to emptying the field. */
   onClear?: () => void;
   style?: StyleProp<ViewStyle>;
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-/** Design-system search bar (Figma "Search Bar"): search icon, input, and a clear button once something is typed. */
+/** Figma "Search Bar". */
 export function SearchBar({ value, onChangeText, onClear, style, ref, ...inputProps }: SearchBarProps) {
   return (
     <View style={[styles.bar, style]}>

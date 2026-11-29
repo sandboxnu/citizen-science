@@ -11,22 +11,18 @@ type DialogProps = {
   onOpenChange: (open: boolean) => void;
   title: string;
   message: string;
-  /** 24px icon before the title, e.g. a trash can for delete confirmations. */
   icon?: ReactNode;
   confirmLabel: string;
   onConfirm: () => void;
-  /** `destructive` (orange) for deletes; `primary` (blue) otherwise. */
   confirmVariant?: Extract<ButtonVariant, 'primary' | 'destructive'>;
   cancelLabel?: string;
-  /** Cancel's label color. Defaults to black, as in the Figma delete dialog. */
+  /** Black by default, as in the Figma delete dialog. */
   cancelColor?: string;
 };
 
 /**
- * Design-system confirmation dialog (Figma handoff "modal"): close button, icon and title, message, then Cancel and a
- * confirm button. Built on @rn-primitives/alert-dialog for the alert-dialog role, screen-reader escape and Android
- * back button. It renders inside a React Native `Modal` rather than a portal so it also shows above screens that are
- * themselves presented in a native modal.
+ * The handoff file's "modal" (not in the Figma library). Rendered in a React Native `Modal` rather than an
+ * rn-primitives portal so it also shows above screens that are themselves native modals.
  */
 export function Dialog({
   open,

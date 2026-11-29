@@ -4,8 +4,8 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { Palette, Spacing, Type } from '@/constants/theme';
 
 /**
- * Design-system button (Figma "Buttons"). `primary`, `secondary` and `tertiary` match the Figma types, and their
- * pressed look is the Figma "Active" state. `destructive` is the orange confirm button in delete dialogs.
+ * Figma "Buttons". The pressed look is the Figma "Active" state. `destructive` (orange) isn't in the library; it comes
+ * from the delete dialogs in the handoff file.
  */
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 
@@ -14,10 +14,8 @@ type ButtonProps = {
   /** Optional so the button can sit inside `<Link asChild>`, which supplies it. */
   onPress?: () => void;
   variant?: ButtonVariant;
-  /** Optional 20px icon before the label. */
   icon?: ReactNode;
   disabled?: boolean;
-  /** Overrides the label color, e.g. a black Cancel in a dialog. */
   labelColor?: string;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;

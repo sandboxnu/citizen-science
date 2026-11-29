@@ -105,7 +105,6 @@ export const FeedPost = memo(function FeedPost({ post }: { post: FeedPostData })
   );
 });
 
-// Two lines ending in "... Read more"; tapping "Read more" shows the whole description for this photo.
 function Caption({ slide }: { slide: FeedSlide }) {
   const text = slide.description ?? '';
   const [expanded, setExpanded] = useState(false);

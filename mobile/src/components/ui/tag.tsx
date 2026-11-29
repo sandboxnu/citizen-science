@@ -17,13 +17,11 @@ const COLORS: Record<TagVariant, { background: string; text: string }> = {
 type TagProps = {
   label: string;
   variant?: TagVariant;
-  /** Optional 12px icon before the label. */
   icon?: ReactNode;
-  /** Shows an x that calls this, for removable tags (e.g. an applied filter). */
   onRemove?: () => void;
 };
 
-/** Design-system tag (Figma "tag"): a small filled label, optionally removable. */
+/** Figma "tag". */
 export function Tag({ label, variant = 'primary', icon, onRemove }: TagProps) {
   const colors = COLORS[variant];
   return (

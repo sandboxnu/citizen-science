@@ -4,10 +4,6 @@ import { createFeedCursor, cursorHasMore, fetchFeedPage, type FeedCursor } from 
 import { getFeedCenter } from '@/api/location';
 import type { FeedPost } from '@/lib/feed';
 
-/**
- * Infinite-scroll state for the feed: reports within FEED_RADIUS_MILES of the user. First page on mount,
- * `loadMore` at the end of the list, `refresh` on pull (which also re-reads the user's location).
- */
 export function useFeed(userId: string | undefined) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [status, setStatus] = useState<'loading' | 'idle' | 'refreshing' | 'loadingMore' | 'error'>('loading');
@@ -25,7 +21,6 @@ export function useFeed(userId: string | undefined) {
       inFlight.current = true;
       setStatus(mode === 'initial' ? 'loading' : mode === 'refresh' ? 'refreshing' : 'loadingMore');
       try {
-        // Fresh cursor (and location) for the first page; a refresh may have moved the user.
         const current = mode === 'more' && cursor.current ? cursor.current : createFeedCursor(await getFeedCenter());
         const page = await fetchFeedPage(current);
         if (gen !== generation.current) return;

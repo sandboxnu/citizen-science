@@ -1,5 +1,3 @@
-// Report types and evidence (concern) types. No Firebase here; api/reports.ts submits reports.
-
 export type DisasterType = "flooding" | "earthquake" | "forest_fire";
 
 export type LocationSource = "photo" | "current" | "edited";
@@ -38,7 +36,7 @@ const CONCERN_TYPES: readonly string[] = Object.values(ConcernType);
 
 export const isConcernType = (type: string): type is ConcernType => CONCERN_TYPES.includes(type);
 
-// Turns user-entered text into a concern type: one of ConcernType if it matches, otherwise custom.
+// Turns user-entered text into a concern type.
 export const toConcernType = (text: string): ConcernType | CustomConcernType =>
   text
     .trim()

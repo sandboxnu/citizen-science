@@ -11,17 +11,9 @@ admin.initializeApp({ projectId: "citizen-science-platform-dev" });
 const db = admin.firestore();
 const { GeoPoint, Timestamp } = admin.firestore;
 
-// Community-feed test data: a few test users and their reports around Boston, with some beyond the feed's
-// 50-mile radius. Each user is created in the Auth emulator with a profile, so you can sign in as any of them.
-// Rerunning replaces every report.
-//
-// Coverage:
-// - 25 reports within 50 miles of Northeastern (the feed's fallback center): 3 pages at 10 per page.
-// - 3 reports outside the radius (Portsmouth NH, just over 50 mi; Hartford; New York) that must not show up.
-// - Both report kinds, multi-concern and multi-photo carousels, every severity, a custom ("Other") evidence
-//   type, long captions for "Read more", and ages from minutes to weeks for the "• 1h" timestamps.
-//
-// Photos are placeholder images from picsum.photos, so the feed needs internet access to show them.
+// Feed test data: 3 sign-in-able users, 25 reports within 50 miles of Northeastern and 3 just outside it
+// (Portsmouth NH at 53 mi must never show). Rerunning replaces every report. Photos come from picsum.photos,
+// so the feed needs internet access to show them.
 
 const PASSWORD = "password123";
 const USERS = [
@@ -95,11 +87,9 @@ async function ensureUser(user: (typeof USERS)[number]): Promise<string> {
 function report(i: number, place: Place, user: { uid: string; username: string }, ageMinutes: number) {
   const at = jitter(place, i);
   const createdAt = Timestamp.fromMillis(Date.now() - ageMinutes * MINUTE);
-  // placeName stands in for the neighborhood or city the app reverse-geocodes on submit.
   const base = { userId: user.uid, username: user.username, placeName: place.name, disasterType: "flooding", createdAt };
   const caption = CAPTIONS[i % CAPTIONS.length];
 
-  // Every third report is a during-disaster report: one location, a list of photos.
   if (i % 3 === 2) {
     const photoCount = 1 + (i % 3);
     return {
@@ -117,7 +107,6 @@ function report(i: number, place: Place, user: { uid: string; username: string }
     };
   }
 
-  // Post-disaster reports: 1-2 concerns, each with 1-2 photos. The feed shows one slide per photo.
   const concernCount = 1 + (i % 2);
   const concerns = Array.from({ length: concernCount }, (_, c) => {
     const text = CAPTIONS[(i + c) % CAPTIONS.length];
@@ -147,7 +136,6 @@ async function seed() {
   await db.recursiveDelete(db.collection("reports"));
 
   const batch = db.batch();
-  // Ages grow with i, so i = 0 is the newest post: minutes, then hours, then days and weeks.
   const ages = (i: number) => Math.round(3 * 1.45 ** i);
   for (let i = 0; i < 25; i++) {
     batch.set(db.collection("reports").doc(), report(i, NEAR[i % NEAR.length], users[i % users.length], ages(i)));
