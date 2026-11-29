@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FeedEmptyState } from '@/components/feed/feed-empty-state';
 import { FeedPost } from '@/components/feed/feed-post';
+import { FeedSeparator } from '@/components/feed/feed-separator';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useFeed } from '@/hooks/use-feed';
@@ -32,9 +34,9 @@ export default function FeedScreen() {
           refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}
           ListEmptyComponent={
             status === 'error' ? (
-              <EmptyState title="Couldn't load posts." body="Pull down to try again." />
+              <FeedEmptyState title="Couldn't load posts." body="Pull down to try again." />
             ) : (
-              <EmptyState title="There are no posts yet." body="Reports submitted will show up in this feed." />
+              <FeedEmptyState title="There are no posts yet." body="Reports submitted will show up in this feed." />
             )
           }
         />
@@ -69,7 +71,7 @@ export default function FeedScreen() {
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => <FeedPost post={item} />}
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Separator}
+        ItemSeparatorComponent={FeedSeparator}
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={1.5}
         refreshControl={<RefreshControl refreshing={status === 'refreshing'} onRefresh={refresh} />}
@@ -82,20 +84,6 @@ export default function FeedScreen() {
         removeClippedSubviews
       />
     </SafeAreaView>
-  );
-}
-
-function Separator() {
-  return <View style={styles.separator} />;
-}
-
-function EmptyState({ title, body }: { title: string; body: string }) {
-  return (
-    <View style={styles.empty}>
-      <Image source={require('@/assets/images/feedIcons/circle-off.svg')} style={styles.emptyIcon} />
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyBody}>{body}</Text>
-    </View>
   );
 }
 
@@ -132,22 +120,5 @@ const styles = StyleSheet.create({
   filterButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   filterIcon: { width: 24, height: 24 },
   list: { paddingTop: Spacing.three, paddingBottom: Spacing.five },
-  separator: { height: Spacing.three },
   footer: { paddingVertical: Spacing.four },
-  empty: { width: 197, alignItems: 'center', gap: Spacing.two },
-  emptyIcon: { width: 48, height: 48 },
-  emptyTitle: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: 16,
-    lineHeight: 19.2,
-    color: FeedColors.emptyTitle,
-    textAlign: 'center',
-  },
-  emptyBody: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 16.8,
-    color: FeedColors.subtle,
-    textAlign: 'center',
-  },
 });

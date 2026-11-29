@@ -11,10 +11,12 @@ import {
   type TextLayoutEvent,
 } from 'react-native';
 
-import { DisasterPill, EvidenceTag, LocationPill, SeverityTag } from '@/components/feed/feed-tags';
+import { DisasterPill } from '@/components/feed/disaster-pill';
+import { EvidenceTag } from '@/components/feed/evidence-tag';
+import { LocationPill } from '@/components/feed/location-pill';
+import { SeverityTag } from '@/components/feed/severity-tag';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { relativeTime } from '@/lib/feed';
-import type { FeedPost as FeedPostData, FeedSlide } from '@/lib/feed';
+import { relativeTime, type FeedPost as FeedPostData, type FeedSlide } from '@/lib/feed';
 
 const COLLAPSED_LINES = 2;
 const READ_MORE = 'Read more';
