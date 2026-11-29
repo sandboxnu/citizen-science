@@ -25,7 +25,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { type Concern, ConcernType, concernLabel, isConcernType, toConcernType } from '@/lib/reports';
 
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   card: {
     padding: Spacing.eleven,
     gap: Spacing.eleven,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.cardBorder,
   },
@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.seven,
     height: 44,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.tileBorder,
   },

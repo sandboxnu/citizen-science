@@ -1,7 +1,7 @@
 import { Image, type ImageSource } from 'expo-image';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 
 type DisasterTileProps = {
   label: string;
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.one,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.tileBorder,
   },

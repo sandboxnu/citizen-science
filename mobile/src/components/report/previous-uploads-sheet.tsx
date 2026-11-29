@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 
 const COLUMNS = 3;
 const GAP = Spacing.three;
@@ -107,8 +107,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: FontFamily.regular, fontSize: 16, lineHeight: 19.2, color: ReportColors.title },
   count: { fontFamily: FontFamily.regular, fontSize: 12, color: ReportColors.chevron },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-  tile: { borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: ReportColors.background },
-  tileSelected: { borderWidth: 2, borderColor: ReportColors.primaryLight },
+  tile: { borderRadius: 8, overflow: 'hidden', borderWidth: BorderWidth.default, borderColor: ReportColors.background },
+  tileSelected: { borderWidth: BorderWidth.thick, borderColor: ReportColors.primaryLight },
   // Badge sits in the top-right corner, inset 8px horizontally and 12px vertically like the design.
   unselectedBadge: { position: 'absolute', top: 10, right: 6, width: 24, height: 24 },
   checkBadge: {
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    borderWidth: 2,
+    borderWidth: BorderWidth.thick,
     borderColor: ReportColors.photoBadgeBorder,
     alignItems: 'center',
     justifyContent: 'center',

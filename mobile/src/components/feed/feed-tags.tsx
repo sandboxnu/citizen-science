@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
-import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
+import { BorderWidth, FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { ConcernType, concernLabel, isConcernType, type CustomConcernType, type DisasterType } from '@/lib/reports';
 
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     paddingHorizontal: Spacing.seven,
     borderRadius: 8,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: FeedColors.tagBorder,
     backgroundColor: FeedColors.tag,
     flexShrink: 1,

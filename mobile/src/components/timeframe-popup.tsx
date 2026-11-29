@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TimeframeCalendar } from '@/components/timeframe-calendar';
 import { Button } from '@/components/ui/button';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
-import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
 import {
   formatDateInput,
   maskDateInput,
@@ -337,15 +337,15 @@ const styles = StyleSheet.create({
     height: 40,
     padding: Spacing.ten,
     borderRadius: 8,
-    borderWidth: 0.5,
+    borderWidth: BorderWidth.hairline,
     borderColor: MapOverlayColors.searchPlaceholder,
     backgroundColor: MapOverlayColors.searchBackground,
     fontFamily: FontFamily.regular,
     fontSize: 14,
     color: MapOverlayColors.title,
   },
-  dateInputFocused: { borderWidth: 1, borderColor: MapOverlayColors.primary },
-  dateInputError: { borderWidth: 1, borderColor: MapOverlayColors.error },
+  dateInputFocused: { borderWidth: BorderWidth.default, borderColor: MapOverlayColors.primary },
+  dateInputError: { borderWidth: BorderWidth.default, borderColor: MapOverlayColors.error },
   error: {
     fontFamily: FontFamily.regular,
     fontSize: 14,

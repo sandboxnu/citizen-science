@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 import type { Coordinates } from '@/lib/photo-metadata';
 
 const MAP_DELTA = 0.01;
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.seven,
     paddingBottom: Spacing.two,
     paddingHorizontal: Spacing.seven,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 4,
     borderColor: ReportColors.tileBorder,
     backgroundColor: ReportColors.surface,

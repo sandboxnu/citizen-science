@@ -300,3 +300,10 @@ export const Type = {
   button: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20 },
   subtitle: { fontFamily: FontFamily.regular, fontSize: 12 },
 } as const;
+
+/** Border widths. Figma has no stroke-width variables yet, so these are the widths its components use. */
+export const BorderWidth = {
+  hairline: 0.5,
+  default: 1,
+  thick: 2,
+} as const;

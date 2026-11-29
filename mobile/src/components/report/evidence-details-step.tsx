@@ -24,7 +24,7 @@ import { EditTimeModal } from '@/components/report/edit-time-modal';
 import { type PhotoSource, PhotoSourceSheet } from '@/components/report/photo-source-sheet';
 import { PreviousUploadsSheet } from '@/components/report/previous-uploads-sheet';
 import { SeveritySlider } from '@/components/report/severity-slider';
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 import { type Coordinates, getPhotoCoordinates, getPhotoTakenAt } from '@/lib/photo-metadata';
 
 export type ReportPhoto = Coordinates & {
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
   uploadTile: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderStyle: 'dashed',
     borderColor: ReportColors.tileBorder,
   },
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.seven,
     paddingVertical: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 500,
     borderColor: ReportColors.title,
     backgroundColor: ReportColors.surface,
@@ -643,7 +643,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.seven,
     paddingTop: Spacing.seven,
     paddingBottom: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 4,
     borderColor: ReportColors.tileBorder,
     backgroundColor: ReportColors.surface,

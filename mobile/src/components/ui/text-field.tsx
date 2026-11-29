@@ -2,7 +2,7 @@ import * as LabelPrimitive from '@rn-primitives/label';
 import { type ComponentRef, useId, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { Palette, Spacing, Type } from '@/constants/theme';
+import { BorderWidth, Palette, Spacing, Type } from '@/constants/theme';
 
 export type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
     ...Type.body,
     color: Palette.text.neutral.primary,
     backgroundColor: Palette.background.neutral.primary,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: Palette.background.neutral.disabled,
     borderRadius: Spacing.one,
     paddingTop: Spacing.seven,

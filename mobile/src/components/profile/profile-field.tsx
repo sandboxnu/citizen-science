@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 
 type ProfileFieldProps = {
   label: string;
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: ProfileColors.primary,
     borderRadius: 500,
     paddingHorizontal: Spacing.seven,
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   editingField: {
     gap: Spacing.seven,
     backgroundColor: ProfileColors.editingBackground,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: ProfileColors.editingBorder,
     borderRadius: Spacing.one,
     padding: Spacing.three,
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   editingLabel: { fontFamily: FontFamily.regular, fontSize: 12, color: ProfileColors.text },
   input: {
     backgroundColor: ProfileColors.background,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: ProfileColors.inputBorder,
     borderRadius: Spacing.one,
     paddingHorizontal: Spacing.seven,

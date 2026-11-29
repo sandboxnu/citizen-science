@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Palette, Spacing } from '@/constants/theme';
+import { BorderWidth, Palette, Spacing } from '@/constants/theme';
 
 type CardProps = {
   variant?: 'default' | 'gray';
@@ -21,7 +21,7 @@ const styles = StyleSheet.create({
   card: {
     padding: Spacing.seven,
     borderRadius: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: Palette.background.neutral.secondary,
     backgroundColor: Palette.background.neutral.primary,
   },

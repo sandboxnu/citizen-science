@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { Palette, Spacing, Type } from '@/constants/theme';
+import { BorderWidth, Palette, Spacing, Type } from '@/constants/theme';
 
 type SearchBarProps = Omit<TextInputProps, 'style'> & {
   value: string;
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.ten,
     borderRadius: Spacing.two,
-    borderWidth: 0.5,
+    borderWidth: BorderWidth.hairline,
     borderColor: Palette.background.neutral.disabled,
     backgroundColor: Palette.background.neutral.primary,
   },
