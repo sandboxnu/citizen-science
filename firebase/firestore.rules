@@ -69,14 +69,14 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Reports are created by authenticated users for themselves and are
-    // immutable afterward. Field set + types are validated to match
+    // Reports are created by authenticated users for themselves, readable by
+    // any signed-in user (community feed), and immutable afterward. Field set + types are validated to match
     // mobile/src/lib/reports.ts's submitDuringDisasterReport() and
     // submitPostDisasterReport() payloads.
     match /reports/{reportId} {
       function isDuringDisasterReport(data) {
-        return data.keys().hasOnly(['userId', 'disasterType', 'location', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos', 'description'])
-          && data.keys().hasAll(['userId', 'disasterType', 'location', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos'])
+        return data.keys().hasOnly(['userId', 'username', 'disasterType', 'location', 'geohash4', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos', 'description'])
+          && data.keys().hasAll(['userId', 'username', 'disasterType', 'location', 'geohash4', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos'])
           && data.location is latlng
           && data.locationSource in ['photo', 'current', 'edited']
           && data.observedAt is timestamp
@@ -89,20 +89,26 @@ service cloud.firestore {
       // Location and observation time live on each concern. Rules can't iterate lists, so individual
       // concerns (and those per-concern fields) aren't validated.
       function isPostDisasterReport(data) {
-        return data.keys().hasOnly(['userId', 'disasterType', 'createdAt', 'concerns'])
-          && data.keys().hasAll(['userId', 'disasterType', 'createdAt', 'concerns'])
+        return data.keys().hasOnly(['userId', 'username', 'disasterType', 'createdAt', 'geohash4', 'concerns'])
+          && data.keys().hasAll(['userId', 'username', 'disasterType', 'createdAt', 'geohash4', 'concerns'])
           && data.concerns is list && data.concerns.size() > 0 && data.concerns.size() <= 20;
       }
 
       allow create: if request.auth != null
         && request.resource.data.userId == request.auth.uid
+        // Copied from the author's profile so other users' feeds can show it without reading /users.
+        && request.resource.data.username
+          == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
         && request.resource.data.disasterType in ['flooding', 'earthquake', 'forest_fire']
         // Submission time, set with serverTimestamp() so it's the server's clock, not the device's.
         && request.resource.data.createdAt == request.time
+        // Precision-4 geohash of the report's location; the feed's 50-mile radius query matches on it.
+        && request.resource.data.geohash4 is string
+        && request.resource.data.geohash4.matches('^[0-9b-hjkmnp-z]{4}$')
         && (isDuringDisasterReport(request.resource.data)
             || isPostDisasterReport(request.resource.data));
-      allow read: if request.auth != null
-        && resource.data.userId == request.auth.uid;
+      // Any signed-in user can read every report: they make up the community feed.
+      allow read: if request.auth != null;
       allow update, delete: if false;
     }
   }

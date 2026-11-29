@@ -190,6 +190,25 @@ export const ReportColors = {
   photoBadgeBorder: '#F3F9FF',
 } as const;
 
+// Community feed palette from the SIGHTLINE Figma handoff.
+export const FeedColors = {
+  background: '#FFFFFF',
+  header: '#FEFFFF',
+  searchBorder: '#B9B9B9',
+  searchPlaceholder: '#B9B9B9',
+  username: '#110D07',
+  subtle: '#86827D',
+  caption: '#000000',
+  pill: '#EEEEEE',
+  pillText: '#271F16',
+  tag: '#FEFFFF',
+  tagBorder: '#EEEEEE',
+  tagText: '#054A91',
+  tagTextAccent: '#E75A0E',
+  photoPlaceholder: '#EEEEEE',
+  emptyTitle: '#054A91',
+} as const;
+
 // Severity chip colors, keyed by NWS `severity`.
 export const SeverityColors: Record<string, { background: string; text: string }> = {
   Extreme: { background: '#B3261E', text: '#FFFFFF' },

@@ -14,7 +14,12 @@
 ### 1. One-time setup
 
 1. Get added as a Firebase project member (`citizen-science-platform`) and as a member of the `sandboxneu` Expo organization — ask the tech lead.
-2. Install dependencies:
+2. Use Node 22. Expo and the Firebase CLI both refuse to run on older versions, and the repo's `.nvmrc` pins the version, so from the repo root:
+   ```bash
+   nvm install   # first time only
+   nvm use       # every new terminal
+   ```
+   Install dependencies:
    ```bash
    npm install                          # repo root
    cd firebase/functions && npm install
@@ -44,6 +49,13 @@
    ```
    **Also redo this whenever a native dependency is added** (e.g. `react-native-maps`) — your installed dev client won't include it, and screens using it will crash. Someone first publishes a new build with `eas build --profile development --platform ios`, then everyone re-runs the command above to install it.
 
+   **Or build it on your Mac instead (iOS Simulator only).** EAS deletes simulator builds after a while, so `eas build:run` can show every build as expired. This one command covers the simulator part of step 4 and all of step 5, with no EAS build needed:
+   ```bash
+   npm run ios:setup               # repo root; first run downloads iOS 26.1 (~8 GB) and builds (~10 min)
+   npm run ios:setup -- --rebuild  # after a native dependency is added
+   ```
+   It creates and boots an `iPhone 17 Pro (iOS 26.1)` simulator, builds the dev client, and installs it. Later runs reuse the build and just boot the simulator, so run it before `npm run dev` whenever the simulator isn't open.
+
 ### 2. Run it
 
 From the repo root:
@@ -65,6 +77,16 @@ npm run seed:clear         # empty hazard_zones and nws_alerts
 ```
 
 `seed:clear` doesn't touch users. For a full reset, restart `npm run dev`. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
+
+For the community feed, seed test users and reports while `npm run dev` is running:
+
+```bash
+npm run seed:reports   # 3 test users + 25 reports within 50 mi of Northeastern, 3 outside it
+```
+
+It prints the test usernames and password to sign in with. Reports are near Northeastern, so set the simulator's location there (**Features → Location → Custom Location**, `42.3399, -71.0889`) or run `xcrun simctl location booted set 42.3399,-71.0889`. Rerunning replaces all reports.
+
+**Known emulator quirk (iOS Simulator):** after about a minute with no Firestore activity, the next request can hang for ~90 seconds before the SDK reconnects (the feed shows a spinner, then loads). Everything is fast again afterwards. It's the iOS SDK's connection to the local emulator, not app code; pull to refresh again or wait it out.
 
 ## Implementing Figma designs (optional, Claude Code only)
 
