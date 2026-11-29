@@ -13,16 +13,9 @@ import {
 import { CloseReportButton } from '@/components/report/close-report-button';
 import { ReportSuccess } from '@/components/report/report-success';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
-import {
-  type Concern,
-  deleteReportPhotos,
-  isKnownConcernType,
-  type KnownConcernType,
-  submitPostDisasterReport,
-  toConcernType,
-  uploadReportPhoto,
-} from '@/lib/reports';
+import { useAuth } from '@/hooks/use-auth';
+import { deleteReportPhotos, submitPostDisasterReport, uploadReportPhoto } from '@/api/reports';
+import { type Concern, ConcernType, isConcernType, toConcernType } from '@/lib/reports';
 
 type DisasterType = 'flooding';
 
@@ -39,7 +32,7 @@ const DISASTER_TYPES: {
 ];
 
 type EvidenceOption = {
-  value: KnownConcernType;
+  value: ConcernType;
   title: string;
   description: string;
   icon: ImageSource;
@@ -55,49 +48,49 @@ const isCustomEvidence = (value: string) => value.startsWith(CUSTOM_EVIDENCE_PRE
 const EVIDENCE_OPTIONS: Record<DisasterType, EvidenceOption[]> = {
   flooding: [
     {
-      value: 'high_waterline',
+      value: ConcernType.HighWaterline,
       title: 'High Waterline',
       description: 'Marks on walls or trees showing how high water rose.',
       icon: require('@/assets/images/reportIcons/waves.svg'),
     },
     {
-      value: 'standing_water',
+      value: ConcernType.StandingWater,
       title: 'Standing Water',
       description: 'Water pooling in streets, yards, or fields that isn’t draining.',
       icon: require('@/assets/images/reportIcons/cloud-rain.svg'),
     },
     {
-      value: 'impassable_roadway',
+      value: ConcernType.ImpassableRoadway,
       title: 'Impassable Roadway',
       description: 'Roads blocked or unsafe to cross because of floodwater, mud, or debris.',
       icon: require('@/assets/images/reportIcons/cone.svg'),
     },
     {
-      value: 'building_water_damage',
+      value: ConcernType.BuildingWaterDamage,
       title: 'Building Water Damage',
       description: 'Water around or inside a building structure that has left damage behind.',
       icon: require('@/assets/images/reportIcons/building-complex.svg'),
     },
     {
-      value: 'infrastructure_damage',
+      value: ConcernType.InfrastructureDamage,
       title: 'Infrastructure Damage',
       description: 'Roads, bridges, culverts, pipes, wells, or septic systems damaged or collapsed.',
       icon: require('@/assets/images/reportIcons/road.svg'),
     },
     {
-      value: 'crop_damage',
+      value: ConcernType.CropDamage,
       title: 'Crop Damage',
       description: 'Flooded fields, or plants and crops that are damaged or washed out.',
       icon: require('@/assets/images/reportIcons/sprout.svg'),
     },
     {
-      value: 'power_utility_damage',
+      value: ConcernType.PowerUtilityDamage,
       title: 'Power or Utility Damage',
       description: 'Downed lines, flooded electrical equipment, or damaged utilities.',
       icon: require('@/assets/images/reportIcons/zap-off.svg'),
     },
     {
-      value: 'submerged_vehicle',
+      value: ConcernType.SubmergedVehicle,
       title: 'Submerged Vehicle',
       description: 'Car partially or fully underwater or stranded.',
       icon: require('@/assets/images/reportIcons/car.svg'),
@@ -169,7 +162,7 @@ export default function ReportScreen() {
   };
 
   const addCustomEvidence = () => {
-    const value = isKnownConcernType(queryType) ? queryType : `${CUSTOM_EVIDENCE_PREFIX}${trimmedQuery}`;
+    const value = isConcernType(queryType) ? queryType : `${CUSTOM_EVIDENCE_PREFIX}${trimmedQuery}`;
     setEvidence((current) => (current.includes(value) ? current : [...current, value]));
     setEvidenceQuery('');
     searchInputRef.current?.blur();

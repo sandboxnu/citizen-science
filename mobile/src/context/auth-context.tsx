@@ -1,9 +1,9 @@
 import { onAuthStateChanged, signOut, type User } from '@react-native-firebase/auth';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useEffect, useState, type ReactNode } from 'react';
 
-import { auth } from '@/lib/firebase';
+import { auth } from '@/api/firebase';
 
-type AuthContextValue = {
+export type AuthContextValue = {
   user: User | null;
   initializing: boolean;
 };
@@ -11,7 +11,7 @@ type AuthContextValue = {
 // Module-level so it survives remounts but resets on a cold start of the app.
 let launchSessionCleared = false;
 
-const AuthContext = createContext<AuthContextValue>({ user: null, initializing: true });
+export const AuthContext = createContext<AuthContextValue>({ user: null, initializing: true });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -34,8 +34,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return <AuthContext.Provider value={{ user, initializing }}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

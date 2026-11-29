@@ -13,7 +13,8 @@ import {
 
 import { DisasterPill, EvidenceTag, LocationPill, SeverityTag } from '@/components/feed/feed-tags';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { relativeTime, type FeedPost as FeedPostData, type FeedSlide } from '@/lib/feed';
+import { relativeTime } from '@/lib/feed';
+import type { FeedPost as FeedPostData, FeedSlide } from '@/lib/feed';
 
 const COLLAPSED_LINES = 2;
 const READ_MORE = 'Read more';

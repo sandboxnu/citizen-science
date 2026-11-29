@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TabBarButton } from '@/components/tab-bar-button';
 import { NavBarColors, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function TabsLayout() {
   const { user, initializing } = useAuth();

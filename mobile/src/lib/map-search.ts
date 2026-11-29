@@ -1,16 +1,11 @@
-import * as Location from 'expo-location';
+import type { LocationGeocodedAddress } from 'expo-location';
 
-import PlaceSearch from '../../modules/place-search';
-import type { LatLng } from '@/lib/hazard-zones';
+import { distanceMeters, type LatLng } from '@/lib/geo';
 
-const MAX_PLACE_RESULTS = 4;
-// Geocoder hits to reverse-geocode and fuzzy-check before keeping the best few.
-const MAX_GEOCODE_CANDIDATES = 5;
-// MapKit ranks suggestions inside this radius of the user first; farther ones still appear.
-const SEARCH_BIAS_RADIUS_METERS = 50_000;
+// Place-search result types and fuzzy matching of geocoder addresses. No Expo calls here; api/map-search.ts searches.
 
 // How specific a result is, from the address fields the query matched.
-type PlaceKind = 'address' | 'postalCode' | 'city' | 'region' | 'country';
+export type PlaceKind = 'address' | 'postalCode' | 'city' | 'region' | 'country';
 
 // A place to drop the pin on, with the map span (degrees) that frames it.
 export type PinnedPlace = {
@@ -30,7 +25,7 @@ export type PlaceResult = {
 };
 
 // Map span (degrees) to show when jumping to a result of each kind.
-const PLACE_ZOOM_DELTA: Record<PlaceKind, number> = {
+export const PLACE_ZOOM_DELTA: Record<PlaceKind, number> = {
   address: 0.02,
   postalCode: 0.08,
   city: 0.15,
@@ -38,19 +33,8 @@ const PLACE_ZOOM_DELTA: Record<PlaceKind, number> = {
   country: 30,
 };
 
-const EARTH_RADIUS_KM = 6371;
-
-const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
-
 // Great-circle distance in km.
-export function distanceKm(a: LatLng, b: LatLng): number {
-  const dLat = toRadians(b.latitude - a.latitude);
-  const dLon = toRadians(b.longitude - a.longitude);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLon / 2) ** 2;
-  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
-}
+export const distanceKm = (a: LatLng, b: LatLng) => distanceMeters(a, b) / 1000;
 
 // iOS reverse geocoding gives US states as postal codes ("MA"); this lets "Massachusetts" match.
 const US_STATES: Record<string, string> = {
@@ -73,7 +57,7 @@ const ABBREVIATIONS: Record<string, string> = {
   north: 'n', south: 's', east: 'e', west: 'w', saint: 'st', mount: 'mt', fort: 'ft',
 };
 
-function tokenize(text: string | null | undefined): string[] {
+export function tokenize(text: string | null | undefined): string[] {
   if (!text) return [];
   return text
     .toLowerCase()
@@ -118,7 +102,7 @@ function tokenMatches(queryToken: string, placeToken: string): boolean {
 }
 
 // Address fields grouped by how specific they are, most specific first.
-function fieldTokens(address: Location.LocationGeocodedAddress): [PlaceKind, string[]][] {
+function fieldTokens(address: LocationGeocodedAddress): [PlaceKind, string[]][] {
   const stateName = address.region ? US_STATES[address.region.toUpperCase()] : undefined;
   return [
     ['address', [address.name, address.streetNumber, address.street].flatMap(tokenize)],
@@ -130,7 +114,7 @@ function fieldTokens(address: Location.LocationGeocodedAddress): [PlaceKind, str
 }
 
 // House number the query starts with ("31 Mohave Rd" -> "31").
-function leadingHouseNumber(query: string): string | undefined {
+export function leadingHouseNumber(query: string): string | undefined {
   return /^\s*(\d+[a-z]?)\b/i.exec(query)?.[1].toLowerCase();
 }
 
@@ -138,10 +122,10 @@ function leadingHouseNumber(query: string): string | undefined {
 // the address (the geocoder's loose guess, e.g. "Flood" -> Pamplin, VA). The house number is
 // skipped when the address has a street: reverse geocoding snaps to the nearest known number
 // ("31 Mohave Rd" comes back as "3 Mohave Rd"), so it can't be checked.
-function matchKind(
+export function matchKind(
   queryTokens: string[],
   houseNumber: string | undefined,
-  address: Location.LocationGeocodedAddress
+  address: LocationGeocodedAddress
 ): PlaceKind | null {
   const fields = fieldTokens(address);
   const tokens = houseNumber && address.street ? queryTokens.filter((t) => t !== houseNumber) : queryTokens;
@@ -154,9 +138,9 @@ function matchKind(
   return best === null ? null : fields[best][0];
 }
 
-function describe(
+export function describe(
   kind: PlaceKind,
-  address: Location.LocationGeocodedAddress,
+  address: LocationGeocodedAddress,
   query: string,
   houseNumber: string | undefined
 ) {
@@ -178,91 +162,5 @@ function describe(
       return { name: stateName ?? query, subtitle: join(address.country) };
     case 'country':
       return { name: address.country ?? query, subtitle: undefined };
-  }
-}
-
-// Places matching `query`, nearby ones first. Uses Apple Maps search where it's built in (iOS),
-// which lists every match ("31 Mohave Rd" in Worcester and Medfield) plus businesses and
-// landmarks; elsewhere falls back to the platform geocoder. Resolves to null when the search
-// itself failed (offline, service error), so callers can tell that apart from no matches.
-export async function searchPlaces(query: string, origin: LatLng): Promise<PlaceResult[] | null> {
-  return PlaceSearch ? searchMapKit(PlaceSearch, query, origin) : searchGeocoder(query, origin);
-}
-
-async function searchMapKit(
-  mapKit: NonNullable<typeof PlaceSearch>,
-  query: string,
-  origin: LatLng
-): Promise<PlaceResult[] | null> {
-  try {
-    const suggestions = await mapKit.autocomplete(
-      query,
-      origin.latitude,
-      origin.longitude,
-      SEARCH_BIAS_RADIUS_METERS
-    );
-    return suggestions.slice(0, MAX_PLACE_RESULTS).map(({ id, title, subtitle }) => ({
-      id,
-      name: title,
-      subtitle: subtitle.replace(/,?\s*United States$/, '') || undefined,
-      resolve: async () => {
-        const place = await mapKit.resolve(id).catch(() => null);
-        if (!place) return null;
-        return {
-          id,
-          name: title,
-          coordinate: { latitude: place.latitude, longitude: place.longitude },
-          zoomDelta: PLACE_ZOOM_DELTA[place.kind],
-        };
-      },
-    }));
-  } catch {
-    return null;
-  }
-}
-
-// Platform geocoder (CLGeocoder on iOS), closest to `origin` first. Hits that don't fuzzy-match
-// the query are dropped, and each is labeled at the level the query names (a city search shows
-// the city, not a street near its center).
-async function searchGeocoder(query: string, origin: LatLng): Promise<PlaceResult[] | null> {
-  const queryTokens = tokenize(query);
-  if (queryTokens.length === 0) return [];
-  const houseNumber = leadingHouseNumber(query);
-  try {
-    const hits = (await Location.geocodeAsync(query))
-      .sort((a, b) => distanceKm(origin, a) - distanceKm(origin, b))
-      .slice(0, MAX_GEOCODE_CANDIDATES);
-    const candidates = await Promise.all(
-      hits.map(async ({ latitude, longitude }, i): Promise<PinnedPlace & { subtitle?: string } | null> => {
-        const [address] = await Location.reverseGeocodeAsync({ latitude, longitude }).catch(() => []);
-        if (!address) return null;
-        const kind = matchKind(queryTokens, houseNumber, address);
-        if (!kind) return null;
-        return {
-          id: `${latitude},${longitude},${i}`,
-          ...describe(kind, address, query.trim(), houseNumber),
-          coordinate: { latitude, longitude },
-          zoomDelta: PLACE_ZOOM_DELTA[kind],
-        };
-      })
-    );
-    const seen = new Set<string>();
-    return candidates
-      .filter((place): place is NonNullable<typeof place> => {
-        if (!place) return false;
-        const key = `${place.name}|${place.subtitle ?? ''}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .slice(0, MAX_PLACE_RESULTS)
-      .map(({ subtitle, ...pinned }) => ({
-        id: pinned.id,
-        name: pinned.name,
-        subtitle,
-        resolve: async () => pinned,
-      }));
-  } catch {
-    return null;
   }
 }

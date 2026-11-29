@@ -5,8 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedPost } from '@/components/feed/feed-post';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
-import { useFeed } from '@/lib/feed';
+import { useAuth } from '@/hooks/use-auth';
+import { useFeed } from '@/hooks/use-feed';
 
 // Community feed: reports within 50 miles of the user (FEED_RADIUS_MILES), newest first, loaded a page at a time.
 export default function FeedScreen() {

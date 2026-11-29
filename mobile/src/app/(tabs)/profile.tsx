@@ -15,8 +15,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
-import { auth, firestore } from '@/lib/firebase';
+import { useAuth } from '@/hooks/use-auth';
+import { auth, firestore } from '@/api/firebase';
 
 type UserProfile = {
   firstName: string;
