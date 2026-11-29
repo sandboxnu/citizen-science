@@ -5,8 +5,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/auth-sheet';
-import { PasswordField } from '@/components/auth/password-field';
-import { UsernameField } from '@/components/auth/username-field';
+import { PasswordField, UsernameField } from '@/components/auth/form-field';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 import { auth, firestore } from '@/api/firebase';
 

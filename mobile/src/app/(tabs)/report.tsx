@@ -6,7 +6,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { deleteReportPhotos, submitPostDisasterReport, uploadReportPhoto } from '@/api/reports';
-import { AddEvidenceRow } from '@/components/report/add-evidence-row';
+import { AddEvidenceRow, EvidenceRow, type EvidenceOption, SelectedEvidenceCard } from '@/components/report/evidence-options';
 import { CloseReportButton } from '@/components/report/close-report-button';
 import { DeleteReportModal } from '@/components/report/delete-report-modal';
 import { DisasterTile } from '@/components/report/disaster-tile';
@@ -15,9 +15,7 @@ import {
   type EvidenceDetails,
   EvidenceDetailsStep,
 } from '@/components/report/evidence-details-step';
-import { EvidenceRow, type EvidenceOption } from '@/components/report/evidence-row';
 import { ReportSuccess } from '@/components/report/report-success';
-import { SelectedEvidenceCard } from '@/components/report/selected-evidence-card';
 import { WarningBanner } from '@/components/report/warning-banner';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';

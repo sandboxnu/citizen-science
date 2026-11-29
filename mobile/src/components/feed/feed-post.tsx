@@ -11,10 +11,7 @@ import {
   type TextLayoutEvent,
 } from 'react-native';
 
-import { DisasterPill } from '@/components/feed/disaster-pill';
-import { EvidenceTag } from '@/components/feed/evidence-tag';
-import { LocationPill } from '@/components/feed/location-pill';
-import { SeverityTag } from '@/components/feed/severity-tag';
+import { DisasterPill, EvidenceTag, LocationPill, SeverityTag } from '@/components/feed/feed-tags';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { relativeTime, type FeedPost as FeedPostData, type FeedSlide } from '@/lib/feed';
 

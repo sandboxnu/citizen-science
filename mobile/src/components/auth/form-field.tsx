@@ -29,6 +29,33 @@ export function FormField({ label, required, error, style, ...inputProps }: Form
 /** Props for a preset field (username, password): the label is optional. */
 export type PresetFieldProps = Omit<FormFieldProps, 'label'> & { label?: string };
 
+export function UsernameField({ label = 'Username', ...props }: PresetFieldProps) {
+  return (
+    <FormField
+      label={label}
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete="username"
+      textContentType="username"
+      {...props}
+    />
+  );
+}
+
+export function PasswordField({ label = 'Password', ...props }: PresetFieldProps) {
+  return (
+    <FormField
+      label={label}
+      secureTextEntry
+      autoCapitalize="none"
+      autoCorrect={false}
+      autoComplete="password"
+      textContentType="password"
+      {...props}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   label: { color: AuthColors.fieldLabel, fontFamily: FontFamily.regular, fontSize: 14, marginBottom: Spacing.two },
   required: { color: AuthColors.required },

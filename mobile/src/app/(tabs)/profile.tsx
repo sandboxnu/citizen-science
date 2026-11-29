@@ -6,8 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { auth, firestore } from '@/api/firebase';
 import { ConfirmModal } from '@/components/profile/confirm-modal';
-import { EditingField } from '@/components/profile/editing-field';
-import { ProfileField } from '@/components/profile/profile-field';
+import { EditingField, ProfileField } from '@/components/profile/profile-field';
 import { TabButton } from '@/components/profile/profile-tab-button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
