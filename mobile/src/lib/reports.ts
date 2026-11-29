@@ -57,7 +57,7 @@ export type Concern = {
   locationSource: LocationSource;
   observedAt: string; // auto-captured, user-editable in the UI
   observedAtSource: ObservedAtSource;
-  damageRating: number | null; 
+  damageRating?: number | null; 
   description?: string; // optional
   photoUrls: { url: string; latitude: number; longitude: number }[]; // already-uploaded Storage URLs and locations, multiple per concern
 };
@@ -93,7 +93,7 @@ export async function submitPostDisasterReport(
         locationSource: c.locationSource,
         observedAt: Timestamp.fromDate(observedAt),
         observedAtSource: c.observedAtSource,
-        damageRating: c.damageRating,
+        damageRating: c.damageRating ?? null,
         ...(c.description !== undefined && { description: c.description }),
         photoUrls: c.photoUrls.map((p) => ({
           url: p.url,

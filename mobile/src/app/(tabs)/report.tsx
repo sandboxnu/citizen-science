@@ -126,7 +126,10 @@ export default function ReportScreen() {
   // After the last evidence step, the user reviews everything before submitting.
   const [reviewing, setReviewing] = useState(false);
   // Evidence being changed from the review screen. Edits go to `draft` until saved, so Cancel discards them.
-  const [editing, setEditing] = useState<{ index: number; draft: EvidenceDetails } | null>(null);
+  // `token` is unique per editor instance, so a callback still in flight from a closed editor (e.g. a slow photo
+  // location lookup) can't write into a different one, or into the same item reopened later.
+  const [editing, setEditing] = useState<{ index: number; draft: EvidenceDetails; token: number } | null>(null);
+  const editTokenRef = useRef(0);
   // The review card to open on return from editing.
   const [lastEdited, setLastEdited] = useState<string | null>(null);
   // Bumped on reset so updates still in flight from a deleted report (e.g. a slow location lookup) are ignored.
@@ -319,7 +322,7 @@ export default function ReportScreen() {
 
   const editingEvidence = editing ? selectedEvidence[editing.index] : undefined;
   if (editing && editingEvidence) {
-    const session = sessionRef.current;
+    const { token } = editing;
     const saved = details[editingEvidence.value];
     const closeEditor = () => {
       setLastEdited(editingEvidence.value);
@@ -327,7 +330,7 @@ export default function ReportScreen() {
     };
     return (
       <EvidenceDetailsStep
-        key={`edit-${editingEvidence.value}`}
+        key={`edit-${token}`}
         mode="edit"
         title={editingEvidence.title}
         disasterLabel={selectedType?.label ?? ''}
@@ -337,8 +340,7 @@ export default function ReportScreen() {
         hasChanges={editing.draft !== saved}
         previousPhotos={previousPhotosFor(editingEvidence.value)}
         onChange={(draft) => {
-          if (session !== sessionRef.current) return;
-          setEditing((current) => current && { ...current, draft });
+          setEditing((current) => (current?.token === token ? { ...current, draft } : current));
         }}
         onBack={closeEditor}
         onNext={() => {
@@ -367,7 +369,8 @@ export default function ReportScreen() {
         submitting={submitting}
         onEdit={(index) => {
           const value = selectedEvidence[index].value;
-          setEditing({ index, draft: details[value] ?? emptyEvidenceDetails() });
+          editTokenRef.current += 1;
+          setEditing({ index, draft: details[value] ?? emptyEvidenceDetails(), token: editTokenRef.current });
         }}
         onBack={() => {
           setReviewing(false);

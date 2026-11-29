@@ -24,11 +24,8 @@ const THUMB_SIZE = 20;
 const THUMB_BORDER = 5;
 const DOT_SIZE = 8;
 const TRACK_HEIGHT = 12;
-// Before a level is picked, the thumb sits on an extra "not selected" stop at the far left, this far before level 1.
-// Once a level is picked that stop goes away and levels 1-5 spread across the whole track.
 const UNSET_GAP = Spacing.four;
 
-/** `value` is the severity level (1-5), or null until the user picks one. */
 type SeveritySliderProps = { value: number | null; onChange: (value: number) => void };
 
 export function SeveritySlider({ value, onChange }: SeveritySliderProps) {
@@ -59,7 +56,7 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
   const unset = value === null;
   const firstLevelX = THUMB_SIZE / 2 + (unset ? UNSET_GAP : 0);
   const levelSpan = Math.max(width - THUMB_SIZE / 2 - firstLevelX, 0);
-  // Center x of each level's stop.
+
   const centerFor = (level: number) => firstLevelX + ((level - 1) / (levels - 1)) * levelSpan;
   const thumbX = unset ? THUMB_SIZE / 2 : centerFor(value);
   const color = unset ? ReportColors.tileBorder : LEVEL_COLORS[value - 1];
@@ -68,7 +65,6 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
     if (next !== value) onChange(next);
   };
 
-  // Snap to whichever stop is closest to the touch. While unset, staying on the "not selected" stop keeps it unset.
   const setFromX = (x: number) => {
     if (levelSpan === 0) return;
     let nearest: number | null = unset ? null : 1;

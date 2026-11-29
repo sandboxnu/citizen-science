@@ -10,7 +10,6 @@ type EditButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** The outlined "✎ Edit" pill used across the report flow. */
 export function EditButton({ onPress, accessibilityLabel, disabled, style }: EditButtonProps) {
   return (
     <Pressable

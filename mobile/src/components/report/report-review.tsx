@@ -30,7 +30,6 @@ export type ReviewEvidence = {
 type ReportReviewProps = {
   disasterLabel: string;
   evidence: ReviewEvidence[];
-  /** Evidence whose card starts open, e.g. the one just edited. All cards start collapsed otherwise. */
   initiallyExpanded?: string | null;
   submitting: boolean;
   onEdit: (index: number) => void;
@@ -40,12 +39,9 @@ type ReportReviewProps = {
 
 const COLUMNS = 3;
 const GRID_GAP = Spacing.three;
-// With more photos than this, the rest are hidden behind "+N more images".
 const COLLAPSED_PHOTO_COUNT = 5;
-// Screen padding + card border + card padding, on each side.
 const CARD_INSET = Spacing.four + 1 + Spacing.seven;
 
-/** "Report Confirmation": a read-only summary of each piece of evidence before the report is submitted. */
 export function ReportReview({
   disasterLabel,
   evidence,
@@ -219,7 +215,6 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
   );
 }
 
-/** A labelled value; shows "Not indicated" when the user left it empty. */
 function Field({ label, value }: { label: string; value: string | null }) {
   return (
     <View style={styles.field}>
@@ -326,7 +321,6 @@ const styles = StyleSheet.create({
     lineHeight: 16.8,
     color: ReportColors.chevron,
   },
-  // Full card width: cancels the card's horizontal padding so the divider runs edge to edge.
   toggle: {
     flexDirection: 'row',
     alignItems: 'center',
