@@ -1,8 +1,7 @@
-import { Image, type ImageRef, type ImageSource } from 'expo-image';
-import { useEffect, useState } from 'react';
+import { Image, type ImageSource } from 'expo-image';
+import { useState } from 'react';
 import {
   ActivityIndicator,
-  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -43,34 +42,6 @@ const GRID_GAP = Spacing.three;
 const COLLAPSED_PHOTO_COUNT = 5;
 const CARD_INSET = Spacing.four + 1 + Spacing.seven;
 
-
-function usePreloadedPhotos(uris: string[], tileSize: number): ReadonlyMap<string, ImageRef> {
-  const [refs, setRefs] = useState<ReadonlyMap<string, ImageRef>>(new Map());
-  const key = uris.join('\n');
-  const maxSize = Math.ceil(PixelRatio.getPixelSizeForLayoutSize(tileSize) * 2);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loaded: ImageRef[] = [];
-    for (const uri of new Set(key ? key.split('\n') : [])) {
-      Image.loadAsync({ uri }, { maxWidth: maxSize, maxHeight: maxSize })
-        .then((ref) => {
-          if (cancelled) return ref.release();
-          loaded.push(ref);
-          setRefs((current) => new Map(current).set(uri, ref));
-        })
-        .catch(() => {}); 
-    }
-    return () => {
-      cancelled = true;
-      setRefs(new Map());
-      loaded.forEach((ref) => ref.release());
-    };
-  }, [key, maxSize]);
-
-  return refs;
-}
-
 export function ReportReview({
   disasterLabel,
   evidence,
@@ -94,11 +65,6 @@ export function ReportReview({
       return next;
     });
 
-  const preloaded = usePreloadedPhotos(
-    evidence.flatMap((item) => item.details.photos.map((photo) => photo.uri)),
-    tileSize,
-  );
-
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -119,7 +85,6 @@ export function ReportReview({
               key={item.value}
               item={item}
               tileSize={tileSize}
-              preloaded={preloaded}
               expanded={expanded.has(item.value)}
               disabled={submitting}
               onToggle={() => toggle(item.value)}
@@ -154,18 +119,16 @@ export function ReportReview({
 type EvidenceCardProps = {
   item: ReviewEvidence;
   tileSize: number;
-  preloaded: ReadonlyMap<string, ImageRef>;
   expanded: boolean;
   disabled: boolean;
   onToggle: () => void;
   onEdit: () => void;
 };
 
-function EvidenceCard({ item, tileSize, preloaded, expanded, disabled, onToggle, onEdit }: EvidenceCardProps) {
+function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: EvidenceCardProps) {
   const { photos, location, observedAt, description, damageRating } = item.details;
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const hiddenCount = Math.max(photos.length - COLLAPSED_PHOTO_COUNT, 0);
-  const visiblePhotos = showAllPhotos ? photos : photos.slice(0, COLLAPSED_PHOTO_COUNT);
   const severity = damageRating ? SEVERITY_LEVELS[damageRating - 1] : undefined;
   const trimmedDescription = description.trim();
 
@@ -190,45 +153,52 @@ function EvidenceCard({ item, tileSize, preloaded, expanded, disabled, onToggle,
           />
         </View>
 
-        {expanded && (
-          <>
-            {photos.length > 0 && (
-              <View style={styles.photoSection}>
-                <View style={styles.photos}>
-                  {visiblePhotos.map((photo) => (
-                    <Image
-                      key={photo.uri}
-                      source={preloaded.get(photo.uri) ?? { uri: photo.uri }}
-                      style={[styles.photo, { width: tileSize, height: tileSize }]}
-                      contentFit="cover"
-                    />
-                  ))}
-                </View>
-                {hiddenCount > 0 && (
-                  <Pressable
-                    onPress={() => setShowAllPhotos((v) => !v)}
-                    hitSlop={Spacing.two}
-                    accessibilityRole="button">
-                    <Text style={styles.moreLink}>
-                      {showAllPhotos
-                        ? `Hide ${hiddenCount} ${hiddenCount === 1 ? 'image' : 'images'}`
-                        : `+${hiddenCount} more ${hiddenCount === 1 ? 'image' : 'images'}`}
-                    </Text>
-                  </Pressable>
-                )}
+        {/* Collapsed details stay mounted, just hidden, so the photos are already
+            loaded and drawn when "Show details" is pressed instead of popping in. */}
+        <View
+          style={[styles.details, !expanded && styles.hidden]}
+          accessibilityElementsHidden={!expanded}
+          importantForAccessibility={expanded ? 'auto' : 'no-hide-descendants'}>
+          {photos.length > 0 && (
+            <View style={styles.photoSection}>
+              <View style={styles.photos}>
+                {photos.map((photo, i) => (
+                  <Image
+                    key={photo.uri}
+                    source={{ uri: photo.uri }}
+                    style={[
+                      styles.photo,
+                      { width: tileSize, height: tileSize },
+                      !showAllPhotos && i >= COLLAPSED_PHOTO_COUNT && styles.hidden,
+                    ]}
+                    contentFit="cover"
+                  />
+                ))}
               </View>
-            )}
-
-            <View style={styles.fields}>
-              <View style={styles.fieldRow}>
-                <Field label="Location" value={location ? formatCoordinates(location) : null} />
-                <Field label="Time" value={observedAt ? formatTime(observedAt) : null} />
-              </View>
-              <Field label="Description" value={trimmedDescription || null} />
-              <Field label="Severity" value={severity ? `Level ${damageRating}: ${severity.label}` : null} />
+              {hiddenCount > 0 && (
+                <Pressable
+                  onPress={() => setShowAllPhotos((v) => !v)}
+                  hitSlop={Spacing.two}
+                  accessibilityRole="button">
+                  <Text style={styles.moreLink}>
+                    {showAllPhotos
+                      ? `Hide ${hiddenCount} ${hiddenCount === 1 ? 'image' : 'images'}`
+                      : `+${hiddenCount} more ${hiddenCount === 1 ? 'image' : 'images'}`}
+                  </Text>
+                </Pressable>
+              )}
             </View>
-          </>
-        )}
+          )}
+
+          <View style={styles.fields}>
+            <View style={styles.fieldRow}>
+              <Field label="Location" value={location ? formatCoordinates(location) : null} />
+              <Field label="Time" value={observedAt ? formatTime(observedAt) : null} />
+            </View>
+            <Field label="Description" value={trimmedDescription || null} />
+            <Field label="Severity" value={severity ? `Level ${damageRating}: ${severity.label}` : null} />
+          </View>
+        </View>
       </View>
 
       <Pressable
@@ -327,6 +297,10 @@ const styles = StyleSheet.create({
     color: ReportColors.chevron,
   },
   editButton: { height: 32 },
+  details: { gap: Spacing.three },
+  // Out of the layout flow but still full size, so images keep loading and drawing while hidden.
+  // (display: 'none' gives them zero size, and expo-image won't draw at zero size.)
+  hidden: { position: 'absolute', left: 0, right: 0, opacity: 0, pointerEvents: 'none' },
   photoSection: { gap: Spacing.seven },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
   photo: { borderRadius: 8, backgroundColor: ReportColors.surface },
