@@ -14,7 +14,7 @@ export type FilterChipProps = {
   trailingAccessibilityLabel?: string;
 };
 
-/** Figma "Map Overlay & Timeframe Button". With `onTrailingPress`, the trailing icon is its own button. */
+/** With `onTrailingPress`, the trailing icon is its own button. */
 export function FilterChip({
   label,
   active,

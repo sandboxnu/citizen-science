@@ -3,10 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { Palette, Spacing, Type } from '@/constants/theme';
 
-/**
- * Figma "Buttons". The pressed look is the Figma "Active" state. `destructive` (orange) isn't in the library; it comes
- * from the delete dialogs in the handoff file.
- */
+/** The pressed look is the Figma "Active" state. `destructive` (orange) only appears in the handoff delete dialogs. */
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 
 type ButtonProps = {

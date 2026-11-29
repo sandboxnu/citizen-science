@@ -12,7 +12,6 @@ type SearchBarProps = Omit<TextInputProps, 'style'> & {
   ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
-/** Figma "Search Bar". */
 export function SearchBar({ value, onChangeText, onClear, style, ref, ...inputProps }: SearchBarProps) {
   return (
     <View style={[styles.bar, style]}>

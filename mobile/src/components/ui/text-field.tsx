@@ -11,7 +11,6 @@ export type TextFieldProps = Omit<TextInputProps, 'style'> & {
   style?: ViewStyle;
 };
 
-/** Figma "Text input" (default, focused and error states). */
 export function TextField({ label, required, error, style, onFocus, onBlur, ...inputProps }: TextFieldProps) {
   const labelId = useId();
   const input = useRef<ComponentRef<typeof TextInput>>(null);

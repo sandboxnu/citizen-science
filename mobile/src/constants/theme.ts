@@ -282,7 +282,6 @@ export const Palette = {
     primary: { default: '#054A91', active: '#022D59', light: '#0069D5' },
     secondary: { default: '#BBDEFF', active: '#358FEC', accent: '#F3F9FF' },
     accent: { default: '#E75A0E' },
-    success: { default: '#5FB049' },
   },
   background: {
     neutral: { primary: '#FEFFFF', secondary: '#EEEEEE', disabled: '#B9B9B9', darkPrimary: '#271F16' },
@@ -294,7 +293,6 @@ export const Palette = {
   backdrop: 'rgba(0,0,0,0.35)',
 } as const;
 
-/** Figma "Type/..." variables. */
 export const Type = {
   title: { fontFamily: FontFamily.semiBold, fontSize: 20 },
   heading: { fontFamily: FontFamily.regular, fontSize: 16, lineHeight: 19.2 },

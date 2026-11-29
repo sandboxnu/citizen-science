@@ -10,7 +10,7 @@ type CardProps = {
 };
 
 /**
- * Figma "Card", border only. The Figma title styling differs between the profile and alerts designs, so each use
+ * Border only. The Figma title styling differs between the profile and alerts designs, so each use
  * lays out its own content.
  */
 export function Card({ variant = 'default', children, style }: CardProps) {
