@@ -25,18 +25,18 @@ const THUMB_BORDER = 5;
 const DOT_SIZE = 8;
 const TRACK_HEIGHT = 12;
 
-type SeveritySliderProps = { value: number | null; onChange: (value: number | null) => void };
+type SeveritySliderProps = { value?: number; onChange: (value?: number) => void };
 
 export function SeveritySlider({ value, onChange }: SeveritySliderProps) {
-  const level = value === null ? undefined : SEVERITY_LEVELS[value - 1];
+  const level = value === undefined ? undefined : SEVERITY_LEVELS[value - 1];
   const isCritical = value === SEVERITY_LEVELS.length;
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.question}>How severe is the damage?</Text>
-        {value !== null && (
-          <Pressable onPress={() => onChange(null)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear severity">
+        {value !== undefined && (
+          <Pressable onPress={() => onChange(undefined)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear severity">
             <Text style={styles.clear}>clear</Text>
           </Pressable>
         )}
@@ -59,7 +59,7 @@ export function SeveritySlider({ value, onChange }: SeveritySliderProps) {
 function SliderTrack({ value, onChange }: SeveritySliderProps) {
   const [width, setWidth] = useState(0);
   const levels = SEVERITY_LEVELS.length;
-  const unset = value === null;
+  const unset = value === undefined;
   const firstLevelX = THUMB_SIZE / 2;
   const levelSpan = Math.max(width - THUMB_SIZE, 0);
 

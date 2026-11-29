@@ -45,7 +45,7 @@ export type EvidenceDetails = {
   observedAt: Date | null;
   observedAtSource: ValueSource;
   description: string;
-  damageRating: number | null; // 1-5, or null if the user didn't pick one
+  damageRating?: number; // 1-5, or undefined if the user didn't pick one
 };
 
 // The location and time a photo supplies: its own GPS and capture time, or the device's location and the current
@@ -64,7 +64,6 @@ export const emptyEvidenceDetails = (): EvidenceDetails => ({
   observedAt: null,
   observedAtSource: 'photo',
   description: '',
-  damageRating: null,
 });
 
 export const isEvidenceDetailsComplete = (details: EvidenceDetails) =>
