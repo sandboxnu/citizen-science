@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FeedEmptyState } from '@/components/feed/feed-empty-state';
 import { FeedPost } from '@/components/feed/feed-post';
+import { FeedSeparator } from '@/components/feed/feed-separator';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useFeed } from '@/hooks/use-feed';
@@ -70,7 +71,7 @@ export default function FeedScreen() {
         keyExtractor={(post) => post.id}
         renderItem={({ item }) => <FeedPost post={item} />}
         contentContainerStyle={styles.list}
-        ItemSeparatorComponent={Separator}
+        ItemSeparatorComponent={FeedSeparator}
         onEndReached={hasMore ? loadMore : undefined}
         onEndReachedThreshold={1.5}
         refreshControl={<RefreshControl refreshing={status === 'refreshing'} onRefresh={refresh} />}
@@ -84,10 +85,6 @@ export default function FeedScreen() {
       />
     </SafeAreaView>
   );
-}
-
-function Separator() {
-  return <View style={styles.separator} />;
 }
 
 const styles = StyleSheet.create({
@@ -123,6 +120,5 @@ const styles = StyleSheet.create({
   filterButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   filterIcon: { width: 24, height: 24 },
   list: { paddingTop: Spacing.three, paddingBottom: Spacing.five },
-  separator: { height: Spacing.three },
   footer: { paddingVertical: Spacing.four },
 });
