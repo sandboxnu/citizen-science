@@ -11,7 +11,7 @@
   - `api/`: anything that talks to Firebase, the network or device services (location, place search).
   - `context/`: React context providers.
   - `lib/`: plain TypeScript with no Firebase, Expo or React: types, enums, conversions and math, so it's easy to test and reuse.
-  - `constants/`: theme colors, fonts, spacing and border widths. Lint fails on a raw number for padding, margin or gap; use a `Spacing` token (0 is fine).
+  - `constants/`: theme colors, fonts, spacing and border widths. Lint warns on a raw number for padding, margin or gap; use a `Spacing` token (0 is fine).
 
 ## Environments
 

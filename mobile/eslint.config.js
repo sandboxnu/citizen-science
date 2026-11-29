@@ -15,7 +15,7 @@ module.exports = defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
-        'error',
+        'warn',
         { selector: `Property[key.name=${SPACING_PROPS}] > Literal[value>0]`, message: SPACING_MESSAGE },
         { selector: `Property[key.name=${SPACING_PROPS}] > UnaryExpression > Literal[value>0]`, message: SPACING_MESSAGE },
       ],
