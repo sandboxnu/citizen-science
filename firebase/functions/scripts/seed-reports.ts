@@ -62,7 +62,7 @@ const CONCERNS = [
   "power_utility_damage",
   "submerged_vehicle",
   "crop_damage",
-  "sinkhole", // custom "Other" evidence
+  "Sinkhole", // custom "Other" evidence, stored as typed
 ];
 
 const CAPTIONS = [
