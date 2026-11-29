@@ -2,6 +2,7 @@ import { GeoPoint, Timestamp, addDoc, collection, doc, getDoc, serverTimestamp }
 import { deleteObject, getDownloadURL, putFile, ref } from '@react-native-firebase/storage';
 
 import { auth, firestore, storage } from '@/api/firebase';
+import { getPlaceName } from '@/api/location';
 import { encodeGeohash } from '@/lib/geo';
 import type { SubmitDuringDisasterReportInput, SubmitPostDisasterReportInput } from '@/lib/reports';
 
@@ -50,9 +51,11 @@ export async function submitPostDisasterReport(
     if (!first) {
       throw new Error('A report needs at least one concern');
     }
+    const placeName = await getPlaceName(first);
     const ref = await addDoc(collection(firestore, 'reports'), {
       userId: input.userId,
       username: await getUsername(input.userId),
+      ...(placeName && { placeName }),
       disasterType: input.disasterType,
       createdAt: serverTimestamp(),
       // Feed radius queries match on this cell. Multi-concern reports are placed at their first concern.
@@ -77,9 +80,11 @@ export async function submitDuringDisasterReport(
   if (Number.isNaN(observedAt.getTime())) {
     throw new Error(`Invalid observedAt: ${input.observedAt}`);
   }
+  const placeName = await getPlaceName(input);
   await addDoc(collection(firestore, 'reports'), {
     userId: input.userId,
     username: await getUsername(input.userId),
+    ...(placeName && { placeName }),
     disasterType: input.disasterType,
     location: new GeoPoint(input.latitude, input.longitude),
     // Feed radius queries match on this cell.

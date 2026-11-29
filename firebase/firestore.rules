@@ -75,7 +75,7 @@ service cloud.firestore {
     // submitPostDisasterReport() payloads.
     match /reports/{reportId} {
       function isDuringDisasterReport(data) {
-        return data.keys().hasOnly(['userId', 'username', 'disasterType', 'location', 'geohash4', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos', 'description'])
+        return data.keys().hasOnly(['userId', 'username', 'placeName', 'disasterType', 'location', 'geohash4', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos', 'description'])
           && data.keys().hasAll(['userId', 'username', 'disasterType', 'location', 'geohash4', 'locationSource', 'observedAt', 'observedAtSource', 'createdAt', 'photos'])
           && data.location is latlng
           && data.locationSource in ['photo', 'current', 'edited']
@@ -89,7 +89,7 @@ service cloud.firestore {
       // Location and observation time live on each concern. Rules can't iterate lists, so individual
       // concerns (and those per-concern fields) aren't validated.
       function isPostDisasterReport(data) {
-        return data.keys().hasOnly(['userId', 'username', 'disasterType', 'createdAt', 'geohash4', 'concerns'])
+        return data.keys().hasOnly(['userId', 'username', 'placeName', 'disasterType', 'createdAt', 'geohash4', 'concerns'])
           && data.keys().hasAll(['userId', 'username', 'disasterType', 'createdAt', 'geohash4', 'concerns'])
           && data.concerns is list && data.concerns.size() > 0 && data.concerns.size() <= 20;
       }
@@ -105,6 +105,11 @@ service cloud.firestore {
         // Precision-4 geohash of the report's location; the feed's 50-mile radius query matches on it.
         && request.resource.data.geohash4 is string
         && request.resource.data.geohash4.matches('^[0-9b-hjkmnp-z]{4}$')
+        // Optional neighborhood or city name for the feed's location tag, reverse-geocoded on the device.
+        && (!('placeName' in request.resource.data)
+            || (request.resource.data.placeName is string
+                && request.resource.data.placeName.size() > 0
+                && request.resource.data.placeName.size() <= 100))
         && (isDuringDisasterReport(request.resource.data)
             || isPostDisasterReport(request.resource.data));
       // Any signed-in user can read every report: they make up the community feed.
