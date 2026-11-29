@@ -41,10 +41,12 @@ if [[ -z "$udid" ]]; then
   udid="$(xcrun simctl create "$SIM_NAME" "$DEVICE_TYPE" "$RUNTIME")"
 fi
 
+# Commands that target the "booted" simulator (like `simctl openurl booted`) need this to be the only one.
+for other in $(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | grep -v "$udid" || true); do
+  xcrun simctl shutdown "$other" >/dev/null 2>&1 || true
+done
 if ! xcrun simctl list devices booted | grep -q "$udid"; then
-  # Commands that target the "booted" simulator (like `simctl location booted`) need this to be the only one.
   echo "==> Booting $SIM_NAME"
-  xcrun simctl shutdown all >/dev/null 2>&1 || true
   xcrun simctl boot "$udid"
 fi
 # Show the window if a Simulator app exists. Xcode 27 doesn't ship one; the simulator still runs in the background.

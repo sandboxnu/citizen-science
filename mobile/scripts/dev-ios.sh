@@ -10,7 +10,13 @@ cd "$MOBILE_DIR"
 
 if [[ "$(uname)" != Darwin ]]; then
   echo "No iOS Simulator on this OS; starting Expo only. Open the app on your device from the dev client." >&2
-  exec npx expo start --dev-client
+  exec npx expo start --dev-client --port 8081
+fi
+
+# The app is opened at port 8081, so don't let Expo move to another port or open someone else's Metro.
+if lsof -iTCP:8081 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "Port 8081 is already in use (another Metro server?). Stop it, then run this again." >&2
+  exit 1
 fi
 
 bash scripts/setup-ios-simulator.sh
@@ -28,4 +34,4 @@ bash scripts/setup-ios-simulator.sh
   echo "Metro didn't start within 2 minutes; open the app on the simulator yourself." >&2
 ) &
 
-exec npx expo start --dev-client
+exec npx expo start --dev-client --port 8081

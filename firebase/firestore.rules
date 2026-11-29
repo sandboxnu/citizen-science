@@ -99,6 +99,9 @@ service cloud.firestore {
         // Copied from the author's profile so other users' feeds can show it without reading /users.
         && request.resource.data.username
           == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.username
+        // Profile updates can still change `username`, so also check this user reserved it.
+        && get(/databases/$(database)/documents/usernames/$(request.resource.data.username.trim().lower())).data.uid
+          == request.auth.uid
         && request.resource.data.disasterType in ['flooding', 'earthquake', 'forest_fire']
         // Submission time, set with serverTimestamp() so it's the server's clock, not the device's.
         && request.resource.data.createdAt == request.time

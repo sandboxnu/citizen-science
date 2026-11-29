@@ -22,7 +22,9 @@ export function useFeed(userId: string | undefined) {
       setStatus(mode === 'initial' ? 'loading' : mode === 'refresh' ? 'refreshing' : 'loadingMore');
       try {
         const current = mode === 'more' && cursor.current ? cursor.current : createFeedCursor(await getFeedCenter());
-        const page = await fetchFeedPage(current);
+        // A page can be empty when every candidate is outside the radius; keep going so older nearby reports load.
+        let page = await fetchFeedPage(current);
+        while (page.length === 0 && cursorHasMore(current)) page = await fetchFeedPage(current);
         if (gen !== generation.current) return;
         cursor.current = current;
         setHasMore(cursorHasMore(current));
