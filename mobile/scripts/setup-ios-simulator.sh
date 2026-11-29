@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# One command to get the iOS Simulator ready for `npm run dev`:
+# Gets the iOS Simulator ready for the app. `npm run dev` runs this first, so you rarely run it yourself.
 #   1. installs the iOS 26.1 simulator runtime if it's missing (~8 GB, first run only)
 #   2. creates and boots an "iPhone 17 Pro (iOS 26.1)" simulator
-#   3. builds the dev client on this Mac (skipped if already built) and installs it
+#   3. builds the dev client on this Mac (first run only, ~10 min) and installs it
+# Each step is skipped when already done, so later runs take a few seconds.
 #
-# This replaces `eas build:run` when EAS has no unexpired build, and needs no EAS login or build quota.
+# Building locally replaces `eas build:run`: no EAS login, build quota, or expired builds.
 #
 # Usage (from the repo root):
-#   npm run ios:setup             # reuse the existing local build if there is one
-#   npm run ios:setup -- --rebuild  # rebuild first; do this after a native dependency is added
+#   npm run ios:setup               # same setup `npm run dev` does, without starting anything
+#   npm run ios:setup -- --rebuild  # rebuild the dev client; do this after a native dependency is added
 set -euo pipefail
 
 # CocoaPods crashes ("Unicode Normalization not appropriate for ASCII-8BIT") without a UTF-8 locale.
@@ -21,6 +22,7 @@ RUNTIME="com.apple.CoreSimulator.SimRuntime.iOS-26-1"
 
 MOBILE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$MOBILE_DIR/ios/build/Build/Products/Debug-iphonesimulator/mobile.app"
+BUNDLE_ID="edu.northeastern.sandbox.citizenscience.dev"
 
 node_major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
 if (( node_major < 22 )); then
@@ -39,15 +41,19 @@ if [[ -z "$udid" ]]; then
   udid="$(xcrun simctl create "$SIM_NAME" "$DEVICE_TYPE" "$RUNTIME")"
 fi
 
-# `expo start --ios` opens whichever simulator is booted, so make this the only one.
-echo "==> Booting $SIM_NAME"
-xcrun simctl shutdown all >/dev/null 2>&1 || true
-xcrun simctl boot "$udid"
-# Show the window if a Simulator app exists. Some Xcode installs don't ship one; the simulator still runs headless.
+if ! xcrun simctl list devices booted | grep -q "$udid"; then
+  # Commands that target the "booted" simulator (like `simctl location booted`) need this to be the only one.
+  echo "==> Booting $SIM_NAME"
+  xcrun simctl shutdown all >/dev/null 2>&1 || true
+  xcrun simctl boot "$udid"
+fi
+# Show the window if a Simulator app exists. Xcode 27 doesn't ship one; the simulator still runs in the background.
 open -a Simulator --args -CurrentDeviceUDID "$udid" 2>/dev/null ||
-  echo "    (No Simulator app found to show the window; the simulator is running in the background.)"
+  echo "    (No Simulator app to show the window; the simulator is running in the background.)"
 
+built=no
 if [[ ! -d "$APP" || "${1:-}" == "--rebuild" ]]; then
+  built=yes
   echo "==> Generating the native iOS project"
   (cd "$MOBILE_DIR" && CI=1 npx expo prebuild --platform ios --clean)
   echo "==> Building the dev client (first build takes a while)"
@@ -60,8 +66,9 @@ if [[ ! -d "$APP" || "${1:-}" == "--rebuild" ]]; then
     -quiet
 fi
 
-echo "==> Installing the dev client"
-xcrun simctl install "$udid" "$APP"
+if [[ "$built" == yes ]] || ! xcrun simctl get_app_container "$udid" "$BUNDLE_ID" >/dev/null 2>&1; then
+  echo "==> Installing the dev client"
+  xcrun simctl install "$udid" "$APP"
+fi
 
-echo
-echo "Ready. From the repo root, run: npm run dev"
+echo "==> Simulator ready: $SIM_NAME"
