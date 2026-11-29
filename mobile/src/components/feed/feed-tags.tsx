@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { ConcernType, isConcernType, type CustomConcernType, type DisasterType } from '@/lib/reports';
+import { ConcernType, concernLabel, isConcernType, type CustomConcernType, type DisasterType } from '@/lib/reports';
 
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
   return (
@@ -17,38 +17,22 @@ function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string
   );
 }
 
-const EVIDENCE: Record<ConcernType, { label: string; icon: ImageSource }> = {
-  [ConcernType.HighWaterline]: { label: 'High Waterline', icon: require('@/assets/images/feedIcons/high-waterline.svg') },
-  [ConcernType.StandingWater]: { label: 'Standing Water', icon: require('@/assets/images/feedIcons/standing-water.svg') },
-  [ConcernType.ImpassableRoadway]: {
-    label: 'Impassable Roadway',
-    icon: require('@/assets/images/feedIcons/impassable-roadway.svg'),
-  },
-  [ConcernType.BuildingWaterDamage]: {
-    label: 'Building Water Damage',
-    icon: require('@/assets/images/feedIcons/building-water-damage.svg'),
-  },
-  [ConcernType.InfrastructureDamage]: {
-    label: 'Infrastructure Damage',
-    icon: require('@/assets/images/feedIcons/infrastructure-damage.svg'),
-  },
-  [ConcernType.PowerUtilityDamage]: {
-    label: 'Power / Utility Damage',
-    icon: require('@/assets/images/feedIcons/power-utility-damage.svg'),
-  },
-  [ConcernType.SubmergedVehicle]: { label: 'Submerged Vehicle', icon: require('@/assets/images/feedIcons/submerged-vehicle.svg') },
-  [ConcernType.CropDamage]: { label: 'Crop Damage', icon: require('@/assets/images/feedIcons/crop-damage.svg') },
+const EVIDENCE_ICONS: Record<ConcernType, ImageSource> = {
+  [ConcernType.HighWaterline]: require('@/assets/images/feedIcons/high-waterline.svg'),
+  [ConcernType.StandingWater]: require('@/assets/images/feedIcons/standing-water.svg'),
+  [ConcernType.ImpassableRoadway]: require('@/assets/images/feedIcons/impassable-roadway.svg'),
+  [ConcernType.BuildingWaterDamage]: require('@/assets/images/feedIcons/building-water-damage.svg'),
+  [ConcernType.InfrastructureDamage]: require('@/assets/images/feedIcons/infrastructure-damage.svg'),
+  [ConcernType.PowerUtilityDamage]: require('@/assets/images/feedIcons/power-utility-damage.svg'),
+  [ConcernType.SubmergedVehicle]: require('@/assets/images/feedIcons/submerged-vehicle.svg'),
+  [ConcernType.CropDamage]: require('@/assets/images/feedIcons/crop-damage.svg'),
 };
 
-// Custom evidence is stored snake_cased (see toConcernType), so turn it back into words.
-const humanize = (type: string) => type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-
 export function EvidenceTag({ type }: { type: ConcernType | CustomConcernType }) {
-  const known = isConcernType(type) ? EVIDENCE[type] : null;
   return (
     <OutlinedTag
-      icon={known?.icon ?? require('@/assets/images/feedIcons/other.svg')}
-      label={known?.label ?? humanize(type)}
+      icon={isConcernType(type) ? EVIDENCE_ICONS[type] : require('@/assets/images/feedIcons/other.svg')}
+      label={concernLabel(type)}
     />
   );
 }

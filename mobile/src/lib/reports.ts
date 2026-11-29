@@ -29,20 +29,36 @@ export enum ConcernType {
   SubmergedVehicle = "submerged_vehicle",
 }
 
-/** Evidence the user typed in themselves ("Other"), stored as snake_case text, e.g. "fallen_tree". */
+export const CONCERN_LABELS: Record<ConcernType, string> = {
+  [ConcernType.HighWaterline]: "High Waterline",
+  [ConcernType.StandingWater]: "Standing Water",
+  [ConcernType.ImpassableRoadway]: "Impassable Roadway",
+  [ConcernType.BuildingWaterDamage]: "Building Water Damage",
+  [ConcernType.InfrastructureDamage]: "Infrastructure Damage",
+  [ConcernType.CropDamage]: "Crop Damage",
+  [ConcernType.PowerUtilityDamage]: "Power or Utility Damage",
+  [ConcernType.SubmergedVehicle]: "Submerged Vehicle",
+};
+
+/** Evidence the user typed in themselves ("Other"), stored as they typed it. */
 export type CustomConcernType = string & {};
 
 const CONCERN_TYPES: readonly string[] = Object.values(ConcernType);
 
 export const isConcernType = (type: string): type is ConcernType => CONCERN_TYPES.includes(type);
 
-// Turns user-entered text into a concern type.
-export const toConcernType = (text: string): ConcernType | CustomConcernType =>
-  text
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+export const concernLabel = (type: ConcernType | CustomConcernType): string =>
+  isConcernType(type) ? CONCERN_LABELS[type] : type;
+
+// Typed text that matches a known type's label (ignoring case and extra spaces) becomes that type, so "standing
+// water" isn't stored as custom evidence.
+export const toConcernType = (text: string): ConcernType | CustomConcernType => {
+  const cleaned = text.trim().replace(/\s+/g, " ");
+  const match = (Object.keys(CONCERN_LABELS) as ConcernType[]).find(
+    (type) => CONCERN_LABELS[type].toLowerCase() === cleaned.toLowerCase()
+  );
+  return match ?? cleaned;
+};
 
 export type Concern = {
   type: ConcernType | CustomConcernType;
