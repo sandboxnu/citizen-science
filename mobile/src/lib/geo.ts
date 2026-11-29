@@ -3,7 +3,8 @@ import geohash from 'ngeohash';
 export type LatLng = { latitude: number; longitude: number };
 
 const EARTH_RADIUS_M = 6_371_000;
-const METERS_PER_DEGREE_LAT = 111_320;
+// Same sphere as distanceMeters, so the cell search never stops short of the haversine radius.
+const METERS_PER_DEGREE_LAT = (EARTH_RADIUS_M * Math.PI) / 180;
 
 export const METERS_PER_MILE = 1609.344;
 
@@ -37,8 +38,9 @@ const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min)
  */
 export function geohashCellsInRadius(center: LatLng, radiusMeters: number): string[] {
   const dLat = radiusMeters / METERS_PER_DEGREE_LAT;
-  const cosLat = Math.max(Math.cos(toRadians(center.latitude)), 0.01);
-  const dLon = Math.min(radiusMeters / (METERS_PER_DEGREE_LAT * cosLat), 180);
+  // Widest longitude the circle reaches (slightly poleward of the center), not the width at the center.
+  const sinRatio = Math.sin(radiusMeters / EARTH_RADIUS_M) / Math.cos(toRadians(center.latitude));
+  const dLon = sinRatio >= 1 ? 180 : (Math.asin(sinRatio) * 180) / Math.PI;
   const south = clamp(center.latitude - dLat, -90, 90);
   const north = clamp(center.latitude + dLat, -90, 90);
   const west = center.longitude - dLon;

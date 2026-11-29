@@ -52,6 +52,17 @@ export const cursorHasMore = (cursor: FeedCursor) => cursor.chunks.some((c) => !
  * advances the cursor in place.
  */
 export async function fetchFeedPage(cursor: FeedCursor): Promise<FeedPost[]> {
+  // Restored on failure, so a retry doesn't skip reports from a round that succeeded.
+  const saved = cursor.chunks.map((chunk) => ({ ...chunk }));
+  try {
+    return await fetchRounds(cursor);
+  } catch (err) {
+    cursor.chunks = saved;
+    throw err;
+  }
+}
+
+async function fetchRounds(cursor: FeedCursor): Promise<FeedPost[]> {
   const posts: FeedPost[] = [];
   for (let attempt = 0; attempt < MAX_FETCHES_PER_PAGE && posts.length < FEED_PAGE_SIZE; attempt++) {
     const open = cursor.chunks.filter((c) => !c.done);
