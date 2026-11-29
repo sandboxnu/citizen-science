@@ -21,7 +21,7 @@ import { Palette, Spacing } from '@/constants/theme';
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 1000;
 
-type SheetProps = {
+type BottomSheetProps = {
   visible: boolean;
   /** Called when the user taps the backdrop, drags the sheet down, or presses Android back. */
   onClose: () => void;
@@ -38,11 +38,11 @@ type SheetProps = {
 };
 
 /**
- * Design-system bottom sheet ("half screen popup"): a dimmed backdrop and a white panel that slides up from the
+ * Design-system bottom sheet (the Figma "pop up", a.k.a. the half-screen popup): a dimmed backdrop and a white panel that slides up from the
  * bottom with a drag handle. Tap the backdrop or drag the handle (or `header`) down to close. Used by the map overlay
  * and timeframe filters, the alert details, and the report photo picker.
  */
-export function Sheet({
+export function BottomSheet({
   visible,
   onClose,
   onDismiss,
@@ -51,7 +51,7 @@ export function Sheet({
   style,
   maxHeightRatio = 0.9,
   accessibilityLabel = 'Close',
-}: SheetProps) {
+}: BottomSheetProps) {
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(windowHeight);

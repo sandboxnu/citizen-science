@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { Sheet } from '@/components/ui/sheet';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
 
 const COLUMNS = 3;
@@ -40,7 +40,7 @@ export function PreviousUploadsSheet<T extends { uri: string }>({
   const canAdd = selected.length > 0;
 
   return (
-    <Sheet visible={visible} onClose={onClose} onDismiss={onDismiss}>
+    <BottomSheet visible={visible} onClose={onClose} onDismiss={onDismiss}>
       <View style={styles.body}>
         <View style={styles.header}>
           <Text style={styles.title} accessibilityRole="header">
@@ -97,7 +97,7 @@ export function PreviousUploadsSheet<T extends { uri: string }>({
           <Text style={styles.addText}>Add</Text>
         </Pressable>
       </View>
-    </Sheet>
+    </BottomSheet>
   );
 }
 

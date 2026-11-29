@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { Sheet } from '@/components/ui/sheet';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Toggle } from '@/components/ui/toggle';
 import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
 
@@ -31,7 +31,7 @@ export function MapOverlaySheet({ visible, filters, onSave, onClose }: MapOverla
   }
 
   return (
-    <Sheet
+    <BottomSheet
       visible={visible}
       onClose={onClose}
       accessibilityLabel="Close map overlay"
@@ -52,7 +52,7 @@ export function MapOverlaySheet({ visible, filters, onSave, onClose }: MapOverla
         <Button label="Cancel" variant="secondary" onPress={onClose} style={styles.button} />
         <Button label="Save" onPress={() => onSave(draft)} style={styles.button} />
       </View>
-    </Sheet>
+    </BottomSheet>
   );
 }
 

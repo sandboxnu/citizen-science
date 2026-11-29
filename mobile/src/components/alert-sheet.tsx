@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/ui/card';
-import { Sheet } from '@/components/ui/sheet';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { AlertSheetColors, FontFamily, SeverityColors, Spacing } from '@/constants/theme';
 import { toAlertDetails } from '@/lib/alert-details';
 import type { NwsAlert } from '@/lib/nws-alerts';
@@ -28,7 +28,7 @@ export function AlertSheet({ alert, onClose }: AlertSheetProps) {
   const severityColors = SeverityColors[details.severity] ?? SeverityColors.Unknown;
 
   return (
-    <Sheet
+    <BottomSheet
       visible={alert !== null}
       onClose={onClose}
       accessibilityLabel="Close alert"
@@ -76,7 +76,7 @@ export function AlertSheet({ alert, onClose }: AlertSheetProps) {
           <Text style={styles.buttonText}>Understood</Text>
         </Pressable>
       </View>
-    </Sheet>
+    </BottomSheet>
   );
 }
 

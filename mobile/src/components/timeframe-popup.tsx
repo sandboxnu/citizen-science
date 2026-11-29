@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TimeframeCalendar } from '@/components/timeframe-calendar';
 import { Button } from '@/components/ui/button';
-import { Sheet } from '@/components/ui/sheet';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
 import {
   formatDateInput,
@@ -116,7 +116,7 @@ export function TimeframePopup({ visible, timeframe, onSave, onClose }: Timefram
   };
 
   return (
-    <Sheet
+    <BottomSheet
       visible={visible}
       onClose={onClose}
       accessibilityLabel="Close timeframe"
@@ -222,7 +222,7 @@ export function TimeframePopup({ visible, timeframe, onSave, onClose }: Timefram
         <Button label="Cancel" variant="secondary" onPress={onClose} style={styles.button} />
         <Button label="Save" onPress={handleSave} style={styles.button} />
       </View>
-    </Sheet>
+    </BottomSheet>
   );
 }
 
