@@ -1,7 +1,8 @@
-import { Image, type ImageSource } from 'expo-image';
-import { useState } from 'react';
+import { Image, type ImageRef, type ImageSource } from 'expo-image';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  PixelRatio,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -42,6 +43,34 @@ const GRID_GAP = Spacing.three;
 const COLLAPSED_PHOTO_COUNT = 5;
 const CARD_INSET = Spacing.four + 1 + Spacing.seven;
 
+
+function usePreloadedPhotos(uris: string[], tileSize: number): ReadonlyMap<string, ImageRef> {
+  const [refs, setRefs] = useState<ReadonlyMap<string, ImageRef>>(new Map());
+  const key = uris.join('\n');
+  const maxSize = Math.ceil(PixelRatio.getPixelSizeForLayoutSize(tileSize) * 2);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loaded: ImageRef[] = [];
+    for (const uri of new Set(key ? key.split('\n') : [])) {
+      Image.loadAsync({ uri }, { maxWidth: maxSize, maxHeight: maxSize })
+        .then((ref) => {
+          if (cancelled) return ref.release();
+          loaded.push(ref);
+          setRefs((current) => new Map(current).set(uri, ref));
+        })
+        .catch(() => {}); 
+    }
+    return () => {
+      cancelled = true;
+      setRefs(new Map());
+      loaded.forEach((ref) => ref.release());
+    };
+  }, [key, maxSize]);
+
+  return refs;
+}
+
 export function ReportReview({
   disasterLabel,
   evidence,
@@ -65,6 +94,11 @@ export function ReportReview({
       return next;
     });
 
+  const preloaded = usePreloadedPhotos(
+    evidence.flatMap((item) => item.details.photos.map((photo) => photo.uri)),
+    tileSize,
+  );
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -85,6 +119,7 @@ export function ReportReview({
               key={item.value}
               item={item}
               tileSize={tileSize}
+              preloaded={preloaded}
               expanded={expanded.has(item.value)}
               disabled={submitting}
               onToggle={() => toggle(item.value)}
@@ -119,13 +154,14 @@ export function ReportReview({
 type EvidenceCardProps = {
   item: ReviewEvidence;
   tileSize: number;
+  preloaded: ReadonlyMap<string, ImageRef>;
   expanded: boolean;
   disabled: boolean;
   onToggle: () => void;
   onEdit: () => void;
 };
 
-function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: EvidenceCardProps) {
+function EvidenceCard({ item, tileSize, preloaded, expanded, disabled, onToggle, onEdit }: EvidenceCardProps) {
   const { photos, location, observedAt, description, damageRating } = item.details;
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const hiddenCount = Math.max(photos.length - COLLAPSED_PHOTO_COUNT, 0);
@@ -162,7 +198,7 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
                   {visiblePhotos.map((photo) => (
                     <Image
                       key={photo.uri}
-                      source={{ uri: photo.uri }}
+                      source={preloaded.get(photo.uri) ?? { uri: photo.uri }}
                       style={[styles.photo, { width: tileSize, height: tileSize }]}
                       contentFit="cover"
                     />
