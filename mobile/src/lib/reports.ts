@@ -57,8 +57,8 @@ export type Concern = {
   locationSource: LocationSource;
   observedAt: string; // auto-captured, user-editable in the UI
   observedAtSource: ObservedAtSource;
-  damageRating?: number; // optional, 1-5
-  description?: string; // optional
+  damageRating?: number; 
+  description?: string;
   photoUrls: { url: string; latitude: number; longitude: number }[]; // already-uploaded Storage URLs and locations, multiple per concern
 };
 
