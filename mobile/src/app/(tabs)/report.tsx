@@ -46,49 +46,41 @@ const EVIDENCE_OPTIONS: Record<DisasterType, EvidenceOption[]> = {
   flooding: [
     {
       value: ConcernType.HighWaterline,
-      title: 'High Waterline',
       description: 'Marks on walls or trees showing how high water rose.',
       icon: require('@/assets/images/reportIcons/waves.svg'),
     },
     {
       value: ConcernType.StandingWater,
-      title: 'Standing Water',
       description: 'Water pooling in streets, yards, or fields that isn’t draining.',
       icon: require('@/assets/images/reportIcons/cloud-rain.svg'),
     },
     {
       value: ConcernType.ImpassableRoadway,
-      title: 'Impassable Roadway',
       description: 'Roads blocked or unsafe to cross because of floodwater, mud, or debris.',
       icon: require('@/assets/images/reportIcons/cone.svg'),
     },
     {
       value: ConcernType.BuildingWaterDamage,
-      title: 'Building Water Damage',
       description: 'Water around or inside a building structure that has left damage behind.',
       icon: require('@/assets/images/reportIcons/building-complex.svg'),
     },
     {
       value: ConcernType.InfrastructureDamage,
-      title: 'Infrastructure Damage',
       description: 'Roads, bridges, culverts, pipes, wells, or septic systems damaged or collapsed.',
       icon: require('@/assets/images/reportIcons/road.svg'),
     },
     {
       value: ConcernType.CropDamage,
-      title: 'Crop Damage',
       description: 'Flooded fields, or plants and crops that are damaged or washed out.',
       icon: require('@/assets/images/reportIcons/sprout.svg'),
     },
     {
       value: ConcernType.PowerUtilityDamage,
-      title: 'Power or Utility Damage',
       description: 'Downed lines, flooded electrical equipment, or damaged utilities.',
       icon: require('@/assets/images/reportIcons/zap-off.svg'),
     },
     {
       value: ConcernType.SubmergedVehicle,
-      title: 'Submerged Vehicle',
       description: 'Car partially or fully underwater or stranded.',
       icon: require('@/assets/images/reportIcons/car.svg'),
     },
@@ -126,7 +118,7 @@ export default function ReportScreen() {
     const options = EVIDENCE_OPTIONS[disasterType].filter((option) => !evidence.includes(option.value));
     if (!query) return options;
     return options.filter(
-      (option) => option.title.toLowerCase().includes(query) || option.description.toLowerCase().includes(query),
+      (option) => option.value.toLowerCase().includes(query) || option.description.toLowerCase().includes(query),
     );
   }, [disasterType, evidenceQuery, evidence]);
 
@@ -134,13 +126,13 @@ export default function ReportScreen() {
     ? evidence.flatMap((value) => {
         if (isCustomEvidence(value)) return [{ value, title: value.slice(CUSTOM_EVIDENCE_PREFIX.length) }];
         const option = EVIDENCE_OPTIONS[disasterType].find((o) => o.value === value);
-        return option ? [{ value, title: option.title }] : [];
+        return option ? [{ value, title: option.value }] : [];
       })
     : [];
 
   const trimmedQuery = evidenceQuery.trim().slice(0, MAX_CUSTOM_EVIDENCE_LENGTH);
   const queryType = toConcernType(trimmedQuery);
-  const alreadySelected = selectedEvidence.some((e) => toConcernType(e.title) === queryType);
+  const alreadySelected = selectedEvidence.some((e) => toConcernType(e.title).toLowerCase() === queryType.toLowerCase());
   const canAddCustomEvidence = queryType !== '' && evidenceOptions.length === 0 && !alreadySelected;
 
   const handleSelectType = (type: DisasterType) => {

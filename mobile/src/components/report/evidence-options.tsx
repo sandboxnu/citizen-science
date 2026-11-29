@@ -7,7 +7,6 @@ import type { ConcernType } from '@/lib/reports';
 
 export type EvidenceOption = {
   value: ConcernType;
-  title: string;
   description: string;
   icon: ImageSource;
 };
@@ -25,10 +24,10 @@ export function EvidenceRow({ option, selected, showDivider, onPress }: Evidence
       style={[styles.evidenceRow, showDivider && styles.evidenceDivider, selected && styles.evidenceRowSelected]}
       onPress={onPress}
       accessibilityRole="checkbox"
-      accessibilityLabel={`${option.title}. ${option.description}`}
+      accessibilityLabel={`${option.value}. ${option.description}`}
       accessibilityState={{ checked: selected }}>
       <View style={styles.evidenceText}>
-        <Text style={styles.evidenceTitle}>{option.title}</Text>
+        <Text style={styles.evidenceTitle}>{option.value}</Text>
         <Text style={styles.evidenceDescription}>{option.description}</Text>
       </View>
       <Image

@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import { assertEmulatorRunning } from "./emulator";
 import { encodeGeohash } from "../../../mobile/src/lib/geo";
+import { ConcernType } from "../../../mobile/src/lib/reports";
 
 // Points to local emulators — do not change
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
@@ -45,16 +46,16 @@ const FAR: Place[] = [
   { name: "New York", latitude: 40.7128, longitude: -74.006 },
 ];
 
-const CONCERNS = [
-  "standing_water",
-  "high_waterline",
-  "impassable_roadway",
-  "building_water_damage",
-  "infrastructure_damage",
-  "power_utility_damage",
-  "submerged_vehicle",
-  "crop_damage",
-  "sinkhole", // custom "Other" evidence
+const CONCERNS: string[] = [
+  ConcernType.StandingWater,
+  ConcernType.HighWaterline,
+  ConcernType.ImpassableRoadway,
+  ConcernType.BuildingWaterDamage,
+  ConcernType.InfrastructureDamage,
+  ConcernType.PowerUtilityDamage,
+  ConcernType.SubmergedVehicle,
+  ConcernType.CropDamage,
+  "Sinkhole", // custom "Other" evidence
 ];
 
 const CAPTIONS = [
