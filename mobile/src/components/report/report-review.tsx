@@ -1,7 +1,6 @@
 import { Image, type ImageSource } from 'expo-image';
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,9 +10,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EditButton } from '@/components/report/edit-button';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EditButton } from '@/components/ui/edit-button';
 import type { EvidenceDetails } from '@/components/report/evidence-details-step';
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 import { formatCoordinates, formatTime } from '@/lib/format';
 import { severityLevel } from '@/lib/reports';
 
@@ -92,22 +93,21 @@ export function ReportReview({
       </ScrollView>
 
       <View style={styles.actions}>
-        <Pressable style={styles.backButton} onPress={onBack} disabled={submitting} accessibilityRole="button">
-          <Text style={styles.backText}>Back</Text>
-        </Pressable>
-        <Pressable
-          style={styles.submitButton}
-          onPress={onSubmit}
+        <Button
+          label="Back"
+          variant="tertiary"
+          labelColor={ReportColors.textPrimary}
+          onPress={onBack}
           disabled={submitting}
-          accessibilityRole="button"
+          style={styles.action}
+        />
+        <Button
+          label="Submit Report"
+          onPress={onSubmit}
+          loading={submitting}
           accessibilityLabel={submitting ? 'Submitting report' : 'Submit Report'}
-          accessibilityState={{ busy: submitting }}>
-          {submitting ? (
-            <ActivityIndicator color={ReportColors.onPrimary} />
-          ) : (
-            <Text style={styles.submitText}>Submit Report</Text>
-          )}
-        </Pressable>
+          style={styles.action}
+        />
       </View>
     </SafeAreaView>
   );
@@ -130,7 +130,7 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
   const trimmedDescription = description.trim();
 
   return (
-    <View style={styles.card}>
+    <Card style={styles.card}>
       <View style={styles.cardBody}>
         <View style={styles.cardHeader}>
           <View style={styles.cardHeading}>
@@ -212,7 +212,7 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
           style={styles.toggleChevron}
         />
       </Pressable>
-    </View>
+    </Card>
   );
 }
 
@@ -255,16 +255,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: ReportColors.chevron,
   },
-  card: {
-    paddingTop: Spacing.three,
-    paddingHorizontal: Spacing.seven,
-    gap: Spacing.three,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderRadius: 8,
-    borderColor: ReportColors.cardBorder,
-    backgroundColor: ReportColors.surface,
-  },
+  // The "Show details" row is the card's bottom edge, so no bottom padding.
+  card: { paddingTop: Spacing.three, paddingBottom: 0, gap: Spacing.three, overflow: 'hidden' },
   cardBody: { gap: Spacing.three },
   cardHeader: {
     flexDirection: 'row',
@@ -331,7 +323,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     marginHorizontal: -Spacing.seven,
     paddingVertical: Spacing.seven,
-    borderTopWidth: 1,
+    borderTopWidth: BorderWidth.default,
     borderTopColor: ReportColors.cardBorder,
   },
   toggleText: {
@@ -347,33 +339,5 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     paddingBottom: Spacing.five,
   },
-  backButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.four,
-  },
-  backText: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 16.8,
-    color: ReportColors.textPrimary,
-  },
-  submitButton: {
-    flex: 1,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-    borderRadius: 8,
-    backgroundColor: ReportColors.primaryActive,
-  },
-  submitText: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 20,
-    color: ReportColors.onPrimary,
-  },
+  action: { flex: 1 },
 });

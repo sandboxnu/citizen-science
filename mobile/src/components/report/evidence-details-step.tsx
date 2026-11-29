@@ -19,7 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CloseReportButton } from '@/components/report/close-report-button';
-import { EditButton } from '@/components/report/edit-button';
+import { EditButton } from '@/components/ui/edit-button';
 import { EditLocationModal } from '@/components/report/edit-location-modal';
 import { EditTimeModal } from '@/components/report/edit-time-modal';
 import { type PhotoSource, PhotoSourceSheet } from '@/components/report/photo-source-sheet';

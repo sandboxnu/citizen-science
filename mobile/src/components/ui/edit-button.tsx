@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
 
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, Palette, Spacing, Type } from '@/constants/theme';
 
 type EditButtonProps = {
   onPress: () => void;
@@ -17,7 +17,8 @@ export function EditButton({ onPress, accessibilityLabel, disabled, style }: Edi
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}>
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}>
       <Image source={require('@/assets/images/reportIcons/edit.svg')} style={styles.icon} />
       <Text style={styles.text}>Edit</Text>
     </Pressable>
@@ -32,15 +33,11 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.seven,
     paddingVertical: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 500,
-    borderColor: ReportColors.title,
-    backgroundColor: ReportColors.surface,
+    borderColor: Palette.brand.primary.default,
+    backgroundColor: Palette.background.neutral.primary,
   },
   icon: { width: 13, height: 13 },
-  text: {
-    fontFamily: FontFamily.regular,
-    fontSize: 12,
-    color: ReportColors.title,
-  },
+  text: { ...Type.subtitle, color: Palette.brand.primary.default },
 });

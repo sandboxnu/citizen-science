@@ -26,7 +26,7 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
 ## Design system
 
 - **Use `components/ui/` instead of styling primitives by hand**: `Button`, `TextField`, `SearchBar`, `FilterChip`,
-  `Card`, `Toggle`, `Dialog` and `BottomSheet`. If a screen needs a variant, extend the component; don't copy its
+  `Card`, `Toggle`, `Dialog`, `BottomSheet` and `EditButton`. If a screen needs a variant, extend the component; don't copy its
   styles.
 - **Style with tokens from `constants/theme.ts`:**
   - `Palette`: colors, named after the Figma variables (`brand/primary/default` → `Palette.brand.primary.default`)

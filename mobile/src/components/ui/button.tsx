@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Palette, Spacing, Type } from '@/constants/theme';
 
@@ -13,6 +13,8 @@ type ButtonProps = {
   variant?: ButtonVariant;
   icon?: ReactNode;
   disabled?: boolean;
+  /** Shows a spinner in place of the label and ignores presses, without the disabled gray. */
+  loading?: boolean;
   labelColor?: string;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
@@ -51,6 +53,7 @@ export function Button({
   variant = 'primary',
   icon,
   disabled,
+  loading,
   labelColor,
   style,
   accessibilityLabel,
@@ -59,10 +62,10 @@ export function Button({
   return (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
+      disabled={disabled || loading}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ disabled: !!disabled }}
+      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: pressed ? colors.pressed : colors.background },
@@ -70,14 +73,16 @@ export function Button({
         disabled && styles.disabled,
         style,
       ]}>
-      {({ pressed }) => (
-        <>
-          {icon ? <View style={styles.icon}>{icon}</View> : null}
-          <Text style={[styles.label, { color: labelColor ?? (pressed ? colors.pressedLabel : colors.label) }]}>
-            {label}
-          </Text>
-        </>
-      )}
+      {({ pressed }) => {
+        const color = labelColor ?? (pressed ? colors.pressedLabel : colors.label);
+        if (loading) return <ActivityIndicator color={color} style={styles.spinner} />;
+        return (
+          <>
+            {icon ? <View style={styles.icon}>{icon}</View> : null}
+            <Text style={[styles.label, { color }]}>{label}</Text>
+          </>
+        );
+      }}
     </Pressable>
   );
 }
@@ -94,6 +99,8 @@ const styles = StyleSheet.create({
   },
   icon: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
   label: Type.button,
+  // Same height as a line of label text, so the button doesn't resize while loading.
+  spinner: { height: Type.button.lineHeight },
   pressedDim: { opacity: 0.85 },
   disabled: { backgroundColor: Palette.background.neutral.disabled },
 });
