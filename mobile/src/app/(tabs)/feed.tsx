@@ -10,7 +10,6 @@ import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { useFeed } from '@/hooks/use-feed';
 
-// Community feed: reports within 50 miles of the user (FEED_RADIUS_MILES), newest first, loaded a page at a time.
 export default function FeedScreen() {
   const { user } = useAuth();
   const { posts, status, hasMore, loadMore, refresh } = useFeed(user?.uid);

@@ -6,7 +6,6 @@ import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
 import { ConcernType, concernLabel, type DisasterType } from '@/lib/reports';
 
-/** Outlined tag under a post's photo: an icon and a label. `accent` makes the label orange. */
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
   return (
     <View style={styles.tag}>
@@ -47,7 +46,6 @@ export function SeverityTag({ rating }: { rating: number }) {
   );
 }
 
-/** Grey rounded pill next to the username, with an icon and a label. */
 function FeedPill({ icon, label }: { icon: ReactNode; label: string }) {
   return (
     <View style={styles.pill}>
@@ -57,7 +55,6 @@ function FeedPill({ icon, label }: { icon: ReactNode; label: string }) {
   );
 }
 
-/** Where the report was made, as a neighborhood or city name. */
 export function LocationPill({ name }: { name: string }) {
   return (
     <FeedPill

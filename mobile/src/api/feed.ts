@@ -13,8 +13,6 @@ import { firestore } from '@/api/firebase';
 import { METERS_PER_MILE, distanceMeters, geohashCellsInRadius, type LatLng } from '@/lib/geo';
 import { toFeedPost, type FeedPost, type ReportDoc } from '@/lib/feed';
 
-// Firestore reads for the community feed: pages through everyone's reports within a radius, newest first.
-
 export const FEED_PAGE_SIZE = 10;
 export const FEED_RADIUS_MILES = 50;
 const FEED_RADIUS_METERS = FEED_RADIUS_MILES * METERS_PER_MILE;
@@ -47,10 +45,7 @@ export function createFeedCursor(center: LatLng): FeedCursor {
 
 export const cursorHasMore = (cursor: FeedCursor) => cursor.chunks.some((c) => !c.done);
 
-/**
- * Fetches the next page of everyone's reports within FEED_RADIUS_MILES of `cursor.center`, newest first, and
- * advances the cursor in place.
- */
+/** Advances the cursor in place. */
 export async function fetchFeedPage(cursor: FeedCursor): Promise<FeedPost[]> {
   // Restored on failure, so a retry doesn't skip reports from a round that succeeded.
   const saved = cursor.chunks.map((chunk) => ({ ...chunk }));

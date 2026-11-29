@@ -174,7 +174,6 @@ export default function ReportScreen() {
     if (hasProgress) setShowDeleteModal(true);
   };
 
-  // The X always leaves the report flow, asking first if there's anything to lose.
   const handleClose = () => {
     if (hasProgress) setShowDeleteModal(true);
     else router.navigate('/');

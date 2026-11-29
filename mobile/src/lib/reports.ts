@@ -1,5 +1,3 @@
-// Report types and evidence (concern) types. No Firebase here; api/reports.ts submits reports.
-
 export type DisasterType = "flooding" | "earthquake" | "forest_fire";
 
 export type LocationSource = "photo" | "current" | "edited";
@@ -14,10 +12,9 @@ export type SubmitDuringDisasterReportInput = {
   locationSource: LocationSource;
   observedAt: string; // auto-captured, user-editable in the UI
   observedAtSource: ObservedAtSource;
-  photoUrls: { url: string; latitude: number; longitude: number }[]; // already-uploaded Storage URLs and locations 
+  photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
   description?: string;
 };
-
 
 /** Evidence types the app offers. The values are what's stored in Firestore, so don't change them. */
 export enum ConcernType {
@@ -72,9 +69,9 @@ export type Concern = {
   locationSource: LocationSource;
   observedAt: string; // auto-captured, user-editable in the UI
   observedAtSource: ObservedAtSource;
-  damageRating: number; // required, 1-5
-  description?: string; // optional
-  photoUrls: { url: string; latitude: number; longitude: number }[]; // already-uploaded Storage URLs and locations, multiple per concern
+  damageRating: number; // 1-5
+  description?: string;
+  photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
 };
 
 export type SubmitPostDisasterReportInput = {

@@ -99,7 +99,6 @@ function report(i: number, place: Place, user: { uid: string; username: string }
   const base = { userId: user.uid, username: user.username, placeName: place.name, disasterType: "flooding", createdAt };
   const caption = CAPTIONS[i % CAPTIONS.length];
 
-  // Every third report is a during-disaster report: one location, a list of photos.
   if (i % 3 === 2) {
     const photoCount = 1 + (i % 3);
     return {
@@ -117,7 +116,6 @@ function report(i: number, place: Place, user: { uid: string; username: string }
     };
   }
 
-  // Post-disaster reports: 1-2 concerns, each with 1-2 photos. The feed shows one slide per photo.
   const concernCount = 1 + (i % 2);
   const concerns = Array.from({ length: concernCount }, (_, c) => {
     const text = CAPTIONS[(i + c) % CAPTIONS.length];
@@ -147,7 +145,6 @@ async function seed() {
   await db.recursiveDelete(db.collection("reports"));
 
   const batch = db.batch();
-  // Ages grow with i, so i = 0 is the newest post: minutes, then hours, then days and weeks.
   const ages = (i: number) => Math.round(3 * 1.45 ** i);
   for (let i = 0; i < 25; i++) {
     batch.set(db.collection("reports").doc(), report(i, NEAR[i % NEAR.length], users[i % users.length], ages(i)));

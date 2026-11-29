@@ -1,5 +1,3 @@
-// Month calendar inside the timeframe popup
-
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

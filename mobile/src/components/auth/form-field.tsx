@@ -26,7 +26,6 @@ export function FormField({ label, required, error, style, ...inputProps }: Form
   );
 }
 
-/** Props for a preset field (username, password): the label is optional. */
 export type PresetFieldProps = Omit<FormFieldProps, 'label'> & { label?: string };
 
 export function UsernameField({ label = 'Username', ...props }: PresetFieldProps) {
