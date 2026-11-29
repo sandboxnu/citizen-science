@@ -1,19 +1,12 @@
 import { useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
-
-export const SEVERITY_LEVELS = [
-  { label: 'Low', description: 'Little or no damage. Nothing needs to be done.' },
-  { label: 'Minor', description: 'Small or limited damage. Easy to fix or clean up.' },
-  { label: 'Moderate', description: 'Noticeable damage. Still usable but needs repair.' },
-  { label: 'High', description: 'Serious damage. Unsafe or unusable until it’s fixed.' },
-  { label: 'Critical', description: 'Severe damage. Immediate danger or risk to life.' },
-] as const;
+import { SEVERITY_LEVELS } from '@/lib/reports';
 
 // Fill + thumb ring color for each level (index 0 = level 1, which has no fill).
 const LEVEL_COLORS = [
-  ReportColors.tileBorder,
+  ReportColors.chevron,
   ReportColors.secondaryContainer,
   ReportColors.secondary,
   ReportColors.primary,
@@ -25,22 +18,33 @@ const THUMB_BORDER = 5;
 const DOT_SIZE = 8;
 const TRACK_HEIGHT = 12;
 
-type SeveritySliderProps = { value: number; onChange: (value: number) => void };
+type SeveritySliderProps = { value?: number; onChange: (value?: number) => void };
 
 export function SeveritySlider({ value, onChange }: SeveritySliderProps) {
-  const level = SEVERITY_LEVELS[value - 1];
+  const level = value === undefined ? undefined : SEVERITY_LEVELS[value - 1];
   const isCritical = value === SEVERITY_LEVELS.length;
 
   return (
     <View style={styles.container}>
-      <Text style={styles.question}>How severe is the damage?</Text>
-      <SliderTrack value={value} onChange={onChange} />
-      <View style={styles.levelText}>
-        <Text style={styles.levelLabel}>
-          Level {value}: <Text style={isCritical && styles.critical}>{level.label}</Text>
-        </Text>
-        <Text style={styles.levelDescription}>{level.description}</Text>
+      <View style={styles.header}>
+        <Text style={styles.question}>How severe is the damage?</Text>
+        {value !== undefined && (
+          <Pressable onPress={() => onChange(undefined)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear severity">
+            <Text style={styles.clear}>clear</Text>
+          </Pressable>
+        )}
       </View>
+      <SliderTrack value={value} onChange={onChange} />
+      {level ? (
+        <View style={styles.levelText}>
+          <Text style={[styles.levelLabel, isCritical && styles.critical]}>
+            Level {value}: {level.label}
+          </Text>
+          <Text style={styles.levelDescription}>{level.description}</Text>
+        </View>
+      ) : (
+        <Text style={styles.unsetText}>Select and slide to adjust severity</Text>
+      )}
     </View>
   );
 }
@@ -48,16 +52,28 @@ export function SeveritySlider({ value, onChange }: SeveritySliderProps) {
 function SliderTrack({ value, onChange }: SeveritySliderProps) {
   const [width, setWidth] = useState(0);
   const levels = SEVERITY_LEVELS.length;
-  const usable = Math.max(width - THUMB_SIZE, 0);
-  // Center x of each level's stop.
-  const centerFor = (level: number) => THUMB_SIZE / 2 + ((level - 1) / (levels - 1)) * usable;
-  const color = LEVEL_COLORS[value - 1];
+  const unset = value === undefined;
+  const firstLevelX = THUMB_SIZE / 2;
+  const levelSpan = Math.max(width - THUMB_SIZE, 0);
+
+  const centerFor = (level: number) => firstLevelX + ((level - 1) / (levels - 1)) * levelSpan;
+
+  const select = (next: number) => {
+    if (next !== value) onChange(next);
+  };
 
   const setFromX = (x: number) => {
-    if (usable === 0) return;
-    const ratio = Math.min(Math.max((x - THUMB_SIZE / 2) / usable, 0), 1);
-    const next = Math.round(ratio * (levels - 1)) + 1;
-    if (next !== value) onChange(next);
+    if (levelSpan === 0) return;
+    let nearest = 1;
+    let nearestDistance = Math.abs(centerFor(1) - x);
+    for (let level = 2; level <= levels; level++) {
+      const distance = Math.abs(centerFor(level) - x);
+      if (distance < nearestDistance) {
+        nearest = level;
+        nearestDistance = distance;
+      }
+    }
+    select(nearest);
   };
 
   return (
@@ -72,17 +88,22 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel="Damage severity"
-      accessibilityValue={{ min: 1, max: levels, now: value, text: `Level ${value}: ${SEVERITY_LEVELS[value - 1].label}` }}
+      accessibilityValue={{
+        min: 0,
+        max: levels,
+        now: value ?? 0,
+        text: unset ? 'Not selected' : `Level ${value}: ${SEVERITY_LEVELS[value - 1].label}`,
+      }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === 'increment') onChange(Math.min(value + 1, levels));
-        if (e.nativeEvent.actionName === 'decrement') onChange(Math.max(value - 1, 1));
+        if (e.nativeEvent.actionName === 'increment') select(Math.min((value ?? 0) + 1, levels));
+        if (e.nativeEvent.actionName === 'decrement' && !unset) select(Math.max(value - 1, 1));
       }}>
       <View style={styles.track} pointerEvents="none" />
-      {width > 0 && value > 1 && (
+      {width > 0 && !unset && value > 1 && (
         <View
           pointerEvents="none"
-          style={[styles.fill, { width: centerFor(value) + THUMB_SIZE / 2, backgroundColor: color }]}
+          style={[styles.fill, { width: centerFor(value) + THUMB_SIZE / 2, backgroundColor: LEVEL_COLORS[value - 1] }]}
         />
       )}
       {width > 0 &&
@@ -91,10 +112,10 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
           .map((level) => (
             <View key={level} pointerEvents="none" style={[styles.dot, { left: centerFor(level) - DOT_SIZE / 2 }]} />
           ))}
-      {width > 0 && (
+      {width > 0 && !unset && (
         <View
           pointerEvents="none"
-          style={[styles.thumb, { left: centerFor(value) - THUMB_SIZE / 2, borderColor: color }]}
+          style={[styles.thumb, { left: centerFor(value) - THUMB_SIZE / 2, borderColor: LEVEL_COLORS[value - 1] }]}
         />
       )}
     </View>
@@ -103,7 +124,9 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
 
 const styles = StyleSheet.create({
   container: { gap: Spacing.three, paddingHorizontal: Spacing.four },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   question: { fontFamily: FontFamily.medium, fontSize: 16, lineHeight: 19.2, color: ReportColors.textPrimary },
+  clear: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 16.8, color: ReportColors.primary },
   slider: { height: THUMB_SIZE + Spacing.two, justifyContent: 'center' },
   track: {
     position: 'absolute',
@@ -132,5 +155,6 @@ const styles = StyleSheet.create({
   levelText: { gap: Spacing.two },
   levelLabel: { fontFamily: FontFamily.medium, fontSize: 14, lineHeight: 16.8, color: ReportColors.textPrimary },
   critical: { color: ReportColors.required },
+  unsetText: { fontFamily: FontFamily.italic, fontSize: 14, lineHeight: 16.8, color: ReportColors.text },
   levelDescription: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 16.8, color: ReportColors.modalText },
 });

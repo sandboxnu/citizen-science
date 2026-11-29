@@ -14,6 +14,7 @@ import {
   type EvidenceDetails,
   EvidenceDetailsStep,
 } from '@/components/report/evidence-details-step';
+import { ReportReview } from '@/components/report/report-review';
 import { ReportSuccess } from '@/components/report/report-success';
 import { WarningBanner } from '@/components/report/warning-banner';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,7 @@ import {
 } from '@/components/ui/dialog';
 import { BorderWidth, FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { type Concern, ConcernType, concernLabel, toConcern } from '@/lib/reports';
+import { type Concern, ConcernType, concernLabel, MAX_CONCERNS, toConcern } from '@/lib/reports';
 
 type DisasterType = 'flooding';
 
@@ -112,12 +113,22 @@ export default function ReportScreen() {
   // null while choosing evidence; otherwise the index into `selectedEvidence` being filled in.
   const [detailsIndex, setDetailsIndex] = useState<number | null>(null);
   const [details, setDetails] = useState<Record<string, EvidenceDetails>>({});
+  // After the last evidence step, the user reviews everything before submitting.
+  const [reviewing, setReviewing] = useState(false);
+  // Evidence being changed from the review screen. Edits go to `draft` until saved, so Cancel discards them.
+  // `token` is unique per editor instance, so a callback still in flight from a closed editor (e.g. a slow photo
+  // location lookup) can't write into a different one, or into the same item reopened later.
+  const [editing, setEditing] = useState<{ index: number; draft: EvidenceDetails; token: number } | null>(null);
+  const editTokenRef = useRef(0);
+  // The review card to open on return from editing.
+  const [lastEdited, setLastEdited] = useState<string | null>(null);
   // Bumped on reset so updates still in flight from a deleted report (e.g. a slow location lookup) are ignored.
   const sessionRef = useRef(0);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const canContinue = disasterType !== null && evidence.length > 0;
+  const atEvidenceLimit = evidence.length >= MAX_CONCERNS;
   const showEvidenceOptions = evidence.length === 0 || searchFocused;
   const selectedType = DISASTER_TYPES.find((type) => type.value === disasterType);
 
@@ -159,7 +170,10 @@ export default function ReportScreen() {
   };
 
   const toggleEvidence = (value: string) => {
-    setEvidence((current) => (current.includes(value) ? current.filter((v) => v !== value) : [...current, value]));
+    setEvidence((current) => {
+      if (current.includes(value)) return current.filter((v) => v !== value);
+      return current.length < MAX_CONCERNS ? [...current, value] : current;
+    });
     setEvidenceQuery('');
     searchInputRef.current?.blur();
   };
@@ -167,7 +181,9 @@ export default function ReportScreen() {
   const addCustomEvidence = () => {
     const value =
       queryConcern.type === ConcernType.Other ? `${CUSTOM_EVIDENCE_PREFIX}${queryConcern.customLabel}` : queryConcern.type;
-    setEvidence((current) => (current.includes(value) ? current : [...current, value]));
+    setEvidence((current) =>
+      current.includes(value) || current.length >= MAX_CONCERNS ? current : [...current, value],
+    );
     setEvidenceQuery('');
     searchInputRef.current?.blur();
   };
@@ -201,6 +217,9 @@ export default function ReportScreen() {
     setEvidenceQuery('');
     setDetails({});
     setDetailsIndex(null);
+    setReviewing(false);
+    setEditing(null);
+    setLastEdited(null);
   };
 
   const handleSubmit = async () => {
@@ -211,6 +230,15 @@ export default function ReportScreen() {
       return d?.location && d.observedAt ? [{ evidence: e, details: d, location: d.location, observedAt: d.observedAt }] : [];
     });
     if (evidenceDetails.length === 0 || evidenceDetails.length !== selectedEvidence.length) return;
+    // Checked before any photos upload, since the database would reject the report anyway.
+    if (evidenceDetails.length > MAX_CONCERNS) {
+      const extra = evidenceDetails.length - MAX_CONCERNS;
+      Alert.alert(
+        'Too much evidence',
+        `A report can include up to ${MAX_CONCERNS} pieces of evidence. Remove ${extra} to submit.`,
+      );
+      return;
+    }
 
     setSubmitting(true);
     const uploadedPaths: string[] = [];
@@ -219,10 +247,7 @@ export default function ReportScreen() {
       const uploadOnce = (uri: string) => {
         let upload = uploads.get(uri);
         if (!upload) {
-          upload = uploadReportPhoto(user.uid, uri).then(({ url, path }) => {
-            uploadedPaths.push(path);
-            return url;
-          });
+          upload = uploadReportPhoto(user.uid, uri, (path) => uploadedPaths.push(path)).then(({ url }) => url);
           uploads.set(uri, upload);
         }
         return upload;
@@ -239,7 +264,7 @@ export default function ReportScreen() {
             locationSource: d.locationSource,
             observedAt: observedAt.toISOString(),
             observedAtSource: d.observedAtSource,
-            damageRating: d.damageRating ?? 1,
+            damageRating: d.damageRating,
             ...(description && { description }),
             photoUrls: await Promise.all(
               d.photos.map(async (photo) => ({
@@ -297,13 +322,78 @@ export default function ReportScreen() {
 
   if (submitted) return <ReportSuccess onDone={handleSuccessDone} />;
 
+  // Photos added to the report's other evidence, offered as "Previous uploads".
+  const previousPhotosFor = (value: string) =>
+    selectedEvidence
+      .filter((e) => e.value !== value)
+      .flatMap((e) => details[e.value]?.photos ?? [])
+      .filter((photo, i, all) => all.findIndex((p) => p.uri === photo.uri) === i);
+
+  const editingEvidence = editing ? selectedEvidence[editing.index] : undefined;
+  if (editing && editingEvidence) {
+    const { token } = editing;
+    const saved = details[editingEvidence.value];
+    const closeEditor = () => {
+      setLastEdited(editingEvidence.value);
+      setEditing(null);
+    };
+    return (
+      <EvidenceDetailsStep
+        key={`edit-${token}`}
+        mode="edit"
+        title={editingEvidence.title}
+        disasterLabel={selectedType?.label ?? ''}
+        step={editing.index + 1}
+        totalSteps={selectedEvidence.length}
+        details={editing.draft}
+        hasChanges={editing.draft !== saved}
+        previousPhotos={previousPhotosFor(editingEvidence.value)}
+        onChange={(draft) => {
+          setEditing((current) => (current?.token === token ? { ...current, draft } : current));
+        }}
+        onBack={closeEditor}
+        onNext={() => {
+          setDetails((current) => ({ ...current, [editingEvidence.value]: editing.draft }));
+          closeEditor();
+        }}
+      />
+    );
+  }
+
+  if (reviewing) {
+    return (
+      <ReportReview
+        disasterLabel={selectedType?.label ?? ''}
+        evidence={selectedEvidence.map((e) => ({
+          value: e.value,
+          title: e.title,
+          // Evidence the user typed in has no icon of its own, so it takes the disaster type's.
+          icon:
+            EVIDENCE_OPTIONS[disasterType ?? 'flooding'].find((o) => o.value === e.value)?.icon ??
+            selectedType?.icon ??
+            DISASTER_TYPES[0].icon,
+          details: details[e.value] ?? emptyEvidenceDetails(),
+        }))}
+        initiallyExpanded={lastEdited}
+        submitting={submitting}
+        onEdit={(index) => {
+          const value = selectedEvidence[index].value;
+          editTokenRef.current += 1;
+          setEditing({ index, draft: details[value] ?? emptyEvidenceDetails(), token: editTokenRef.current });
+        }}
+        onBack={() => {
+          setReviewing(false);
+          setLastEdited(null);
+          setDetailsIndex(selectedEvidence.length - 1);
+        }}
+        onSubmit={handleSubmit}
+      />
+    );
+  }
+
   const currentEvidence = detailsIndex !== null ? selectedEvidence[detailsIndex] : undefined;
   if (currentEvidence && detailsIndex !== null) {
     const isLast = detailsIndex === selectedEvidence.length - 1;
-    const previousPhotos = selectedEvidence
-      .filter((e) => e.value !== currentEvidence.value)
-      .flatMap((e) => details[e.value]?.photos ?? [])
-      .filter((photo, i, all) => all.findIndex((p) => p.uri === photo.uri) === i);
     const session = sessionRef.current;
     return (
       <>
@@ -314,8 +404,7 @@ export default function ReportScreen() {
           step={detailsIndex + 1}
           totalSteps={selectedEvidence.length}
           details={details[currentEvidence.value] ?? emptyEvidenceDetails()}
-          previousPhotos={previousPhotos}
-          submitting={submitting}
+          previousPhotos={previousPhotosFor(currentEvidence.value)}
           onChange={(next) => {
             if (session !== sessionRef.current) return;
             setDetails((current) => ({
@@ -325,8 +414,12 @@ export default function ReportScreen() {
           }}
           onBack={() => setDetailsIndex(detailsIndex === 0 ? null : detailsIndex - 1)}
           onNext={() => {
-            if (isLast) handleSubmit();
-            else setDetailsIndex(detailsIndex + 1);
+            if (isLast) {
+              setDetailsIndex(null);
+              setReviewing(true);
+            } else {
+              setDetailsIndex(detailsIndex + 1);
+            }
           }}
           onClose={handleClose}
         />
@@ -461,7 +554,12 @@ export default function ReportScreen() {
               />
             </View>
 
-            {showEvidenceOptions && (
+            {showEvidenceOptions && atEvidenceLimit && (
+              <Text style={styles.emptyText}>
+                You can add up to {MAX_CONCERNS} pieces of evidence. Remove one to add another.
+              </Text>
+            )}
+            {showEvidenceOptions && !atEvidenceLimit && (
               <View>
                 {evidenceOptions.map((option, index) => (
                   <EvidenceRow

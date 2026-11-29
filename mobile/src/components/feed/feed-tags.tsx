@@ -2,9 +2,8 @@ import { Image, type ImageSource } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
 import { BorderWidth, FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { ConcernType, concernLabel, type DisasterType } from '@/lib/reports';
+import { ConcernType, concernLabel, severityLevel, type DisasterType } from '@/lib/reports';
 
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
   return (
@@ -35,7 +34,7 @@ export function EvidenceTag({ type, customLabel }: { type: ConcernType; customLa
 
 // Figma: High and Critical are orange.
 export function SeverityTag({ rating }: { rating: number }) {
-  const level = SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
+  const level = severityLevel(rating);
   const accent = level.label === 'High' || level.label === 'Critical';
   return (
     <OutlinedTag

@@ -49,7 +49,7 @@ export type ReportDoc = {
 // Post-disaster reports become one slide per (concern, photo) so each photo shows its own evidence tags and caption.
 function toSlides(id: string, data: ReportDoc): FeedSlide[] {
   if (data.concerns) {
-    // Rules can't validate list items, so skip malformed concerns rather than fail the whole page.
+    // Reports from before the rules checked each concern can be malformed; skip those rather than fail the page.
     return data.concerns.flatMap((concern, ci) =>
       (concern?.photoUrls ?? []).map((photo, pi) => ({
         key: `${id}-${ci}-${pi}`,
