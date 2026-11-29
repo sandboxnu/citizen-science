@@ -1,8 +1,9 @@
 import { auth, firestore, storage } from '@/lib/firebase';
 import { GeoPoint, Timestamp, addDoc, collection, doc, getDoc, serverTimestamp } from '@react-native-firebase/firestore';
 import { deleteObject, getDownloadURL, putFile, ref } from '@react-native-firebase/storage';
+import * as Location from 'expo-location';
 
-import { encodeGeohash } from '@/lib/geo';
+import { encodeGeohash, type LatLng } from '@/lib/geo';
 
 export type DisasterType = "flooding" | "earthquake" | "forest_fire";
 
@@ -67,6 +68,19 @@ export type SubmitPostDisasterReportInput = {
   concerns: Concern[];
 };
 
+// The neighborhood (e.g. "Fenway") or else the city a report was made in, shown as the feed's location tag. Reports
+// store a name rather than geocoding on every feed load, which the device geocoder rate-limits. Returns undefined
+// when the geocoder fails (offline, no result), so a report can still be submitted without one.
+async function getPlaceName(point: LatLng): Promise<string | undefined> {
+  try {
+    const [address] = await Location.reverseGeocodeAsync(point);
+    const name = address?.district ?? address?.city ?? address?.subregion ?? address?.region;
+    return name?.trim().slice(0, 100) || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Reports carry the author's username so the community feed can show it; other users can't read /users.
 // firestore.rules checks it matches the profile.
 async function getUsername(userId: string): Promise<string> {
@@ -112,9 +126,11 @@ export async function submitPostDisasterReport(
     if (!first) {
       throw new Error('A report needs at least one concern');
     }
+    const placeName = await getPlaceName(first);
     const ref = await addDoc(collection(firestore, 'reports'), {
       userId: input.userId,
       username: await getUsername(input.userId),
+      ...(placeName && { placeName }),
       disasterType: input.disasterType,
       createdAt: serverTimestamp(),
       // Feed radius queries match on this cell. Multi-concern reports are placed at their first concern.
@@ -139,9 +155,11 @@ export async function submitDuringDisasterReport(
   if (Number.isNaN(observedAt.getTime())) {
     throw new Error(`Invalid observedAt: ${input.observedAt}`);
   }
+  const placeName = await getPlaceName(input);
   await addDoc(collection(firestore, 'reports'), {
     userId: input.userId,
     username: await getUsername(input.userId),
+    ...(placeName && { placeName }),
     disasterType: input.disasterType,
     location: new GeoPoint(input.latitude, input.longitude),
     // Feed radius queries match on this cell.

@@ -95,7 +95,8 @@ async function ensureUser(user: (typeof USERS)[number]): Promise<string> {
 function report(i: number, place: Place, user: { uid: string; username: string }, ageMinutes: number) {
   const at = jitter(place, i);
   const createdAt = Timestamp.fromMillis(Date.now() - ageMinutes * MINUTE);
-  const base = { userId: user.uid, username: user.username, disasterType: "flooding", createdAt };
+  // placeName stands in for the neighborhood or city the app reverse-geocodes on submit.
+  const base = { userId: user.uid, username: user.username, placeName: place.name, disasterType: "flooding", createdAt };
   const caption = CAPTIONS[i % CAPTIONS.length];
 
   // Every third report is a during-disaster report: one location, a list of photos.
