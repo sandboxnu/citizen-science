@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -11,7 +11,13 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -20,13 +26,42 @@ import { Palette, Spacing } from '@/constants/theme';
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 1000;
 
+const SheetDragContext = createContext<{ translateY: SharedValue<number>; onClose: () => void } | null>(null);
+
+// One pan gesture per draggable area: a gesture can only be attached to one GestureDetector.
+function DragArea({ children }: { children: ReactNode }) {
+  const drag = useContext(SheetDragContext);
+  if (!drag) throw new Error('BottomSheetHeader must be inside a BottomSheet');
+  const { translateY, onClose } = drag;
+  const pan = usePanGesture({
+    onUpdate: (event) => {
+      translateY.set(Math.max(0, event.translationY));
+    },
+    onDeactivate: (event) => {
+      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
+        scheduleOnRN(onClose);
+      } else {
+        translateY.set(withSpring(0));
+      }
+    },
+  });
+  return (
+    <GestureDetector gesture={pan}>
+      <View>{children}</View>
+    </GestureDetector>
+  );
+}
+
+/** Content that also drags the sheet, like the handle (e.g. a title area). */
+export function BottomSheetHeader({ children }: { children: ReactNode }) {
+  return <DragArea>{children}</DragArea>;
+}
+
 type BottomSheetProps = {
   visible: boolean;
   onClose: () => void;
   /** iOS only: fires once the sheet has fully closed, so another modal or picker can be presented. */
   onDismiss?: () => void;
-  /** Also a drag handle. */
-  header?: ReactNode;
   children?: ReactNode;
   style?: StyleProp<ViewStyle>;
   maxHeightRatio?: number;
@@ -41,7 +76,6 @@ export function BottomSheet({
   visible,
   onClose,
   onDismiss,
-  header,
   children,
   style,
   maxHeightRatio = 0.9,
@@ -68,19 +102,6 @@ export function BottomSheet({
     }
   }, [visible, translateY, windowHeight]);
 
-  const pan = usePanGesture({
-    onUpdate: (event) => {
-      translateY.set(Math.max(0, event.translationY));
-    },
-    onDeactivate: (event) => {
-      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
-        scheduleOnRN(onClose);
-      } else {
-        translateY.set(withSpring(0));
-      }
-    },
-  });
-
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.get() }] }));
 
   return (
@@ -96,15 +117,14 @@ export function BottomSheet({
               panelStyle,
             ]}
             accessibilityViewIsModal>
-            <GestureDetector gesture={pan}>
-              <View>
+            <SheetDragContext value={{ translateY, onClose }}>
+              <DragArea>
                 <View style={styles.handleArea}>
                   <View style={styles.handle} />
                 </View>
-                {header}
-              </View>
-            </GestureDetector>
-            {children}
+              </DragArea>
+              {children}
+            </SheetDragContext>
           </Animated.View>
         </KeyboardAvoidingView>
       </GestureHandlerRootView>

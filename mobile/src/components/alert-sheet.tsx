@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/ui/card';
-import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { BottomSheet, BottomSheetHeader } from '@/components/ui/bottom-sheet';
 import { AlertSheetColors, FontFamily, SeverityColors, Spacing } from '@/constants/theme';
 import { toAlertDetails } from '@/lib/alert-details';
 import type { NwsAlert } from '@/lib/nws-alerts';
@@ -32,8 +32,8 @@ export function AlertSheet({ alert, onClose }: AlertSheetProps) {
       visible={alert !== null}
       onClose={onClose}
       accessibilityLabel="Close alert"
-      style={styles.sheet}
-      header={
+      style={styles.sheet}>
+      <BottomSheetHeader>
         <View style={styles.header}>
           <Text style={styles.title}>{details.title}</Text>
 
@@ -62,7 +62,7 @@ export function AlertSheet({ alert, onClose }: AlertSheetProps) {
             </View>
           ) : null}
         </View>
-      }>
+      </BottomSheetHeader>
       <View style={styles.divider} />
 
       <ScrollView contentContainerStyle={styles.body}>

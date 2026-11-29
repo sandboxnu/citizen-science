@@ -17,7 +17,14 @@ import {
 import { ReportSuccess } from '@/components/report/report-success';
 import { WarningBanner } from '@/components/report/warning-banner';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogActions,
+  DialogCancel,
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { type Concern, ConcernType, concernLabel, isConcernType, toConcernType } from '@/lib/reports';
@@ -262,6 +269,7 @@ export default function ReportScreen() {
 
   const deleteModal = (
     <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+      <DialogClose />
       <DialogTitle
         icon={
           <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={Palette.brand.accent.default} />
@@ -272,12 +280,9 @@ export default function ReportScreen() {
         Your evidence selections and any photos you added will be deleted. This can’t be undone.
       </DialogDescription>
       <DialogActions>
-        <Button
-          label="Cancel"
-          variant="tertiary"
-          labelColor={Palette.text.neutral.deep}
-          onPress={() => setShowDeleteModal(false)}
-        />
+        <DialogCancel>
+          <Button label="Cancel" variant="tertiary" labelColor={Palette.text.neutral.deep} />
+        </DialogCancel>
         <Button label="Delete report" variant="destructive" onPress={handleDeleteReport} />
       </DialogActions>
     </Dialog>

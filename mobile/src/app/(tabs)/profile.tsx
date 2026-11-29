@@ -8,7 +8,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { auth, firestore } from '@/api/firebase';
 import { EditingField, ProfileField } from '@/components/profile/profile-field';
 import { TabButton } from '@/components/profile/profile-tab-button';
-import { Dialog, DialogActions, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogActions,
+  DialogCancel,
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
@@ -152,6 +159,8 @@ export default function ProfileScreen() {
       </ScrollView>
 
       <Dialog open={dialog === 'signOut'} onOpenChange={(open) => !open && setDialog(null)}>
+
+        <DialogClose />
         <DialogTitle
           icon={
             <SymbolView
@@ -164,11 +173,14 @@ export default function ProfileScreen() {
         </DialogTitle>
         <DialogDescription>Are you sure you want to sign out?</DialogDescription>
         <DialogActions>
-          <Button label="Cancel" variant="tertiary" onPress={() => setDialog(null)} />
+          <DialogCancel>
+            <Button label="Cancel" variant="tertiary" />
+          </DialogCancel>
           <Button label="Sign out" onPress={handleSignOut} />
         </DialogActions>
       </Dialog>
       <Dialog open={dialog === 'deleteAccount'} onOpenChange={(open) => !open && setDialog(null)}>
+        <DialogClose />
         <DialogTitle
           icon={
             <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={ProfileColors.destructive} />
@@ -179,7 +191,9 @@ export default function ProfileScreen() {
           Your account and all associated data will be permanently deleted. This action cannot be undone.
         </DialogDescription>
         <DialogActions>
-          <Button label="Cancel" variant="tertiary" labelColor={ProfileColors.text} onPress={() => setDialog(null)} />
+          <DialogCancel>
+            <Button label="Cancel" variant="tertiary" labelColor={ProfileColors.text} />
+          </DialogCancel>
           <Button label="Delete account" variant="destructive" onPress={handleDeleteAccount} />
         </DialogActions>
       </Dialog>
