@@ -70,11 +70,15 @@ export function Button({
         styles.button,
         { backgroundColor: pressed ? colors.pressed : colors.background },
         variant === 'destructive' && pressed && styles.pressedDim,
-        disabled && styles.disabled,
+        // Tertiary has no fill, so disabled only greys its label.
+        disabled && variant !== 'tertiary' && styles.disabled,
         style,
       ]}>
       {({ pressed }) => {
-        const color = labelColor ?? (pressed ? colors.pressedLabel : colors.label);
+        const color =
+          disabled && variant === 'tertiary'
+            ? Palette.background.neutral.disabled
+            : (labelColor ?? (pressed ? colors.pressedLabel : colors.label));
         if (loading) return <ActivityIndicator color={color} style={styles.spinner} />;
         return (
           <>
