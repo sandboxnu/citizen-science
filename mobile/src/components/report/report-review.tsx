@@ -153,8 +153,6 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
           />
         </View>
 
-        {/* Collapsed details stay mounted, just hidden, so the photos are already
-            loaded and drawn when "Show details" is pressed instead of popping in. */}
         <View
           style={[styles.details, !expanded && styles.hidden]}
           accessibilityElementsHidden={!expanded}
@@ -298,8 +296,6 @@ const styles = StyleSheet.create({
   },
   editButton: { height: 32 },
   details: { gap: Spacing.three },
-  // Out of the layout flow but still full size, so images keep loading and drawing while hidden.
-  // (display: 'none' gives them zero size, and expo-image won't draw at zero size.)
   hidden: { position: 'absolute', left: 0, right: 0, opacity: 0, pointerEvents: 'none' },
   photoSection: { gap: Spacing.seven },
   photos: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
