@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,17 +6,10 @@ import { AlertItem } from '@/components/alert-item';
 import { ThemedView } from '@/components/themed-view';
 import { AlertItemColors, FontFamily, Spacing } from '@/constants/theme';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
-import { fetchHazardZones, isLocationInHazardZone, HazardZone } from '@/lib/hazard-zones';
+import { getLocationAlerts } from '@/lib/location-alerts';
+import { subscribeToNwsAlerts, type NwsAlert } from '@/lib/nws-alerts';
 
-const activeBoundaryAlert = {
-  type: 'boundary' as const,
-  read: false,
-  startDate: '2026-11-15T20:30:33.196Z',
-  endDate: '2026-11-15T20:30:33.196Z',
-  title: '',
-  message: '',
-}
-
+const CLOCK_TICK_MS = 60 * 1000;
 
 const activeFloodingAlerts = [
   {
@@ -38,25 +31,27 @@ const activeFloodingAlerts = [
 ] as const;
 
 export default function AlertsScreen() {
-  const [zones, setZones] = useState<HazardZone[]>([]);
+  const [nwsAlerts, setNwsAlerts] = useState<NwsAlert[]>([]);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(
+    () => subscribeToNwsAlerts(setNwsAlerts, () => {}, { includeInactive: true }),
+    []
+  );
 
   useEffect(() => {
-    let isMounted = true;
-
-    fetchHazardZones()
-      .then((fetchedZones) => {
-        if (isMounted) setZones(fetchedZones);
-      })
-      .catch(() => {
-      });
-
-    return () => {
-      isMounted = false;
-    };
+    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
+    return () => clearInterval(timer);
   }, []);
 
-  const insideFloodBoundary = zones.some((zone) =>
-    isLocationInHazardZone(MOCK_USER_LOCATION, MOCK_LOCATION_ACCURACY_METERS, zone.polygons)
+  const alerts = useMemo(
+    () => [
+      ...activeFloodingAlerts.map((alert) => ({ ...alert, id: `mock-${alert.startDate}` })),
+      ...getLocationAlerts(nwsAlerts, MOCK_USER_LOCATION, MOCK_LOCATION_ACCURACY_METERS, now).map(
+        ({ id, type, startDate, endDate }) => ({ id, type, startDate, endDate, read: false, title: '', message: '' })
+      ),
+    ].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime()),
+    [nwsAlerts, now]
   );
 
   return (
@@ -65,32 +60,17 @@ export default function AlertsScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <Text style={styles.title}>Your Notifications</Text>
           <View style={styles.list}>
-            {[...activeFloodingAlerts]
-              .sort(
-                (a, b) =>
-                  new Date(b.startDate).getTime() - new Date(a.startDate).getTime()
-              )
-              .map((alert) => (
-                <AlertItem
-                  key={alert.startDate}
-                  type={alert.type}
-                  read={alert.read}
-                  startDate={alert.startDate}
-                  endDate={alert.endDate}
-                  title={alert.title}
-                  message={alert.message}
-                />
-              ))}
-            {insideFloodBoundary && 
-            <AlertItem 
-              type={activeBoundaryAlert.type}
-              read={activeBoundaryAlert.read}
-              startDate={activeBoundaryAlert.startDate}
-              endDate={activeBoundaryAlert.endDate}
-              title={activeBoundaryAlert.title}
-              message={activeBoundaryAlert.message}
+            {alerts.map((alert) => (
+              <AlertItem
+                key={alert.id}
+                type={alert.type}
+                read={alert.read}
+                startDate={alert.startDate}
+                endDate={alert.endDate}
+                title={alert.title}
+                message={alert.message}
               />
-            }
+            ))}
           </View>
         </ScrollView>
       </SafeAreaView>

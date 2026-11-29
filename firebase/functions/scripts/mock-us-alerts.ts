@@ -466,5 +466,39 @@ export function generateUsAlerts(now: number = Date.now()): MockFeature[] {
     for (let i = count(0, 3); i > 0; i--) place(() => flashFloodWarning(p, now, i));
     for (let i = count(0, 3); i > 0; i--) place(() => arealFloodWarning(p, now, i));
   }
+  features.push(...campusZoneAlerts(now));
   return features;
+}
+
+const SUFFOLK_ZONE = "https://api.weather.gov/zones/forecast/MAZ015";
+
+function campusZoneAlerts(now: number): MockFeature[] {
+  const zoneAlert = (id: string, event: string, sent: number, onset: number, ends: number): MockFeature => ({
+    geometry: null,
+    properties: {
+      id,
+      areaDesc: "Suffolk, MA",
+      affectedZones: [SUFFOLK_ZONE],
+      sent: iso(sent),
+      effective: iso(sent),
+      onset: iso(onset),
+      expires: iso(ends),
+      ends: iso(ends),
+      status: "Actual",
+      messageType: "Alert",
+      category: "Met",
+      severity: "Severe",
+      event,
+      senderName: "NWS Boston/Norton MA",
+      headline: `${event} issued ${formatTime(new Date(sent))} until ${formatTime(new Date(ends))} by NWS Boston/Norton MA`,
+      description:
+        `* WHAT...Flooding caused by excessive rainfall is possible.\n\n` +
+        `* WHERE...Suffolk County, including Boston.\n\n` +
+        `* WHEN...Through ${formatTime(new Date(ends))}.`,
+    },
+  });
+  return [
+    zoneAlert("mock-campus-zone-watch", "Flood Watch", now - 1 * HOUR, now + 6 * HOUR, now + 36 * HOUR),
+    zoneAlert("mock-campus-zone-warning-past", "Flood Warning", now - 12 * 24 * HOUR, now - 12 * 24 * HOUR, now - 10 * 24 * HOUR),
+  ];
 }

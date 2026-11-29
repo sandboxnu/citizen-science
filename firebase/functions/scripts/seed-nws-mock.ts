@@ -3,6 +3,7 @@ import * as path from "path";
 import * as fs from "fs";
 import { assertEmulatorRunning } from "./emulator";
 import { generateUsAlerts } from "./mock-us-alerts";
+import { cacheZoneGeometries } from "../src/nwsZones";
 
 // Points to local emulator — do not change
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
@@ -72,6 +73,14 @@ async function seed() {
     await batch.commit();
   }
   console.log(`Seeded ${alerts.length} mock NWS alerts into nws_alerts.`);
+
+  await cacheZoneGeometries(
+    db,
+    alerts
+      .filter(({ geometry }) => !geometry)
+      .flatMap(({ properties }) => (properties.affectedZones as string[] | undefined) ?? [])
+  );
+  console.log("Cached zone outlines into nws_zones.");
 }
 
 seed().catch(console.error);
