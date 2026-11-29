@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Card } from '@/components/ui/card';
 import { Sheet } from '@/components/ui/sheet';
 import { AlertSheetColors, FontFamily, SeverityColors, Spacing } from '@/constants/theme';
 import { toAlertDetails } from '@/lib/alert-details';
@@ -91,13 +92,13 @@ function DatePill({ label, value }: { label: string; value: string }) {
 
 function Section({ title, text }: { title: string; text: string }) {
   return (
-    <View style={styles.section}>
+    <Card style={styles.section}>
       <View style={styles.sectionHeader}>
         <Image source={require('@/assets/images/alertIcons/radar.svg')} style={styles.sectionIcon} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       <Text style={styles.sectionText}>{text}</Text>
-    </View>
+    </Card>
   );
 }
 
@@ -150,13 +151,7 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.four,
     gap: Spacing.three,
   },
-  section: {
-    borderWidth: 1,
-    borderColor: AlertSheetColors.border,
-    borderRadius: 8,
-    padding: Spacing.three,
-    gap: Spacing.one,
-  },
+  section: { padding: Spacing.three, gap: Spacing.one },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionIcon: { width: 22, height: 22 },
   sectionTitle: { fontSize: 18, fontFamily: FontFamily.medium, color: AlertSheetColors.text },
