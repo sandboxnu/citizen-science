@@ -1,17 +1,16 @@
 export type DisasterType = "flooding" | "earthquake" | "forest_fire";
 
-export type LocationSource = "photo" | "current" | "edited";
-
-export type ObservedAtSource = "photo" | "current" | "edited";
+/** Where a location or time came from: the photo's metadata, the device at upload, or the user. */
+export type ValueSource = "photo" | "current" | "edited";
 
 export type SubmitDuringDisasterReportInput = {
   userId: string;
   disasterType: DisasterType; // defaults to "flooding" in the UI, required here
   latitude: number;
   longitude: number;
-  locationSource: LocationSource;
+  locationSource: ValueSource;
   observedAt: string; // auto-captured, user-editable in the UI
-  observedAtSource: ObservedAtSource;
+  observedAtSource: ValueSource;
   photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
   description?: string;
 };
@@ -29,6 +28,21 @@ export enum ConcernType {
   /** Evidence the user typed in themselves. Their text goes in `customLabel`. */
   Other = "other",
 }
+
+export const SEVERITY_LEVELS = [
+  { label: "Low", description: "Little or no damage. Nothing needs to be done." },
+  { label: "Minor", description: "Small or limited damage. Easy to fix or clean up." },
+  { label: "Moderate", description: "Noticeable damage. Still usable but needs repair." },
+  { label: "High", description: "Serious damage. Unsafe or unusable until it’s fixed." },
+  { label: "Critical", description: "Severe damage. Immediate danger or risk to life." },
+] as const;
+
+/** The level for a 1-5 damage rating, clamped so a bad stored value still shows something. */
+export const severityLevel = (rating: number) =>
+  SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
+
+// Most concerns one post-disaster report can hold. Must match the cap in firebase/firestore.rules.
+export const MAX_CONCERNS = 20;
 
 export const CONCERN_LABELS: Record<ConcernType, string> = {
   [ConcernType.HighWaterline]: "High Waterline",
@@ -66,10 +80,10 @@ export type Concern = {
   customLabel?: string; // only for ConcernType.Other
   latitude: number;
   longitude: number;
-  locationSource: LocationSource;
+  locationSource: ValueSource;
   observedAt: string; // auto-captured, user-editable in the UI
-  observedAtSource: ObservedAtSource;
-  damageRating: number; // 1-5
+  observedAtSource: ValueSource;
+  damageRating?: number; // 1-5
   description?: string;
   photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
 };
