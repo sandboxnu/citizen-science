@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { memo, useState } from 'react';
 import {
   FlatList,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -33,19 +34,17 @@ export const FeedPost = memo(function FeedPost({ post }: { post: FeedPostData })
 
   return (
     <View style={styles.post}>
-      <View style={styles.profileRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.profileRow}>
         <View style={styles.author}>
           <Image source={require('@/assets/images/feedIcons/avatar.svg')} style={styles.avatar} />
-          <Text style={styles.username} numberOfLines={1}>
-            {post.username ?? 'user'}
-          </Text>
+          <Text style={styles.username}>{post.username ?? 'user'}</Text>
           <Text style={styles.time}>• {relativeTime(post.createdAt)}</Text>
         </View>
         <View style={styles.pills}>
-          {post.placeName ? <LocationPill name={post.placeName} /> : null}
           <DisasterPill type={post.disasterType} />
+          {post.placeName ? <LocationPill name={post.placeName} /> : null}
         </View>
-      </View>
+      </ScrollView>
 
       <View style={{ width, height: photoHeight }}>
         <FlatList
@@ -152,17 +151,16 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.three,
   },
-  author: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexShrink: 1 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   avatar: { width: 28, height: 28 },
   username: {
     fontFamily: FontFamily.regular,
     fontSize: 14,
     lineHeight: 17,
     color: FeedColors.username,
-    flexShrink: 1,
   },
   time: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.subtle },
-  pills: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
+  pills: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   dots: {
     position: 'absolute',
     bottom: 14,

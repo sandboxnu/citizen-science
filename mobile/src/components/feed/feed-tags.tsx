@@ -54,9 +54,7 @@ function FeedPill({ icon, label }: { icon: ReactNode; label: string }) {
   return (
     <View style={styles.pill}>
       {icon}
-      <Text style={styles.pillText} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.pillText}>{label}</Text>
     </View>
   );
 }
@@ -113,9 +111,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.seven,
     borderRadius: 28,
     backgroundColor: FeedColors.pill,
-    flexShrink: 1,
   },
-  pillText: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.pillText, flexShrink: 1 },
+  pillText: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.pillText },
   locationIconSlot: { width: 12, height: 16, justifyContent: 'center' },
   locationIcon: { width: 12, height: 14.4 },
   disasterIcon: { width: 12, height: 12 },
