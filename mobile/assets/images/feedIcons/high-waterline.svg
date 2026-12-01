@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="high-waterline" clip-path="url(#clip0_0_220)">
+<path id="Vector" d="M8 6.66667V1.33333M5.33333 4L8 6.66667L10.6667 4M1.33333 10C1.73333 10.3333 2.13333 10.6667 3 10.6667C4.66667 10.6667 4.66667 9.33333 6.33333 9.33333C8.06667 9.33333 7.93333 10.6667 9.66667 10.6667C11.3333 10.6667 11.3333 9.33333 13 9.33333C13.8667 9.33333 14.2667 9.66667 14.6667 10M1.33333 14C1.73333 14.3333 2.13333 14.6667 3 14.6667C4.66667 14.6667 4.66667 13.3333 6.33333 13.3333C8.06667 13.3333 7.93333 14.6667 9.66667 14.6667C11.3333 14.6667 11.3333 13.3333 13 13.3333C13.8667 13.3333 14.2667 13.6667 14.6667 14" stroke-linecap="round" stroke-linejoin="round" stroke="#054A91"/>
+</g>
+<defs>
+<clipPath id="clip0_0_220">
+<rect width="16" height="16" fill="white"/>
+</clipPath>
+</defs>
+</svg>

@@ -2,91 +2,85 @@
 
 ## Repo structure
 
-- `firebase/` — Firestore/Storage security rules, Cloud Functions (`functions/`), seed script (`scripts/seed.ts`).
-- `mobile/` — the Expo/React Native app.
+- `firebase/`: Firestore and Storage security rules, Cloud Functions (`functions/`), and seed scripts (`functions/scripts/`).
+- `mobile/`: the Expo / React Native app.
 
 ## Environments
 
 ![Sightline environments: Local, Dev and Prod](docs/environments.svg)
 
-## Get a test version running
+## Run the app locally
 
-### 1. One-time setup
+### One-time setup
 
-1. Get added as a Firebase project member (`citizen-science-platform`) and as a member of the `sandboxneu` Expo organization — ask the tech lead.
-2. Install dependencies:
+1. **Access.** Ask the tech lead to add you to the `citizen-science-platform` Firebase project and the `sandboxneu` Expo organization.
+2. **Node 22.** Expo and the Firebase CLI won't run on older versions. The repo's `.nvmrc` pins it, so from the repo root:
    ```bash
-   npm install                          # repo root
-   cd firebase/functions && npm install
-   cd ../../mobile && npm install
+   nvm install   # first time only
+   nvm use       # in every new terminal
    ```
-3. Install the CLIs and log in:
+3. **Dependencies and CLIs:**
    ```bash
+   npm install
+   (cd firebase/functions && npm install)
+   (cd mobile && npm install)
    npm install -g firebase-tools eas-cli
    firebase login
-   eas login
    ```
-4. **iOS Simulator only:** install the full Xcode app from the App Store (Command Line Tools alone aren't enough), then:
+4. **Xcode.** Install the full Xcode app from the App Store (Command Line Tools alone aren't enough), point the command-line tools at it, and open it once so it can install its components and you can accept the license:
    ```bash
    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
    ```
-   Open Xcode.app once manually after that (`Cmd+Space` → "Xcode" → enter) — let it install additional components and accept the license. Verify with `xcode-select -p` (should print `/Applications/Xcode.app/Contents/Developer`).
 
-   **Use an iOS 26.1 simulator.** On iOS 26.5+ Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)) — no data loads and no error is shown. Until that's fixed, install the 26.1 runtime (~8 GB) and create a simulator on it:
-   ```bash
-   xcodebuild -downloadPlatform iOS -buildVersion 26.1 -architectureVariant arm64
-   xcrun simctl create "iPhone 17 Pro (iOS 26.1)" "iPhone 17 Pro" com.apple.CoreSimulator.SimRuntime.iOS-26-1
-   ```
-   Boot it (Simulator app → File → Open Simulator) before step 5 and `npm run dev`, so the dev client installs and opens there.
-5. Install the dev-client build on your simulator/device — **required once** before `npm run dev` will have anything to launch (redo this if you ever erase the simulator or set up on a new machine):
-   ```bash
-   cd mobile && eas build:run --platform ios
-   ```
-   **Also redo this whenever a native dependency is added** (e.g. `react-native-maps`) — your installed dev client won't include it, and screens using it will crash. Someone first publishes a new build with `eas build --profile development --platform ios`, then everyone re-runs the command above to install it.
+### Every time
 
-### 2. Run it
-
-From the repo root:
 ```bash
 npm run dev
 ```
-Starts the Firebase emulator (local, isolated Firestore/Auth/Storage/Functions) and the Expo dev server together, and automatically boots the simulator and launches the app you installed in step 5 — no manual step needed. It connects to the local emulator, not the real hosted project. `Ctrl+C` stops both.
 
-Emulator UI (data + logs) while running: `http://127.0.0.1:4000`.
+This starts everything and stops it all on `Ctrl+C`:
+- **Firebase emulators**: a local, isolated Firestore, Auth, Storage and Functions, seeded with mock flood alerts. The app talks to these, not the real project. Browse the data and logs at http://127.0.0.1:4000.
+- **iOS Simulator**: boots an `iPhone 17 Pro (iOS 26.1)` simulator and installs the app's dev client on it.
+- **Expo**: starts the dev server and opens the app on the simulator.
 
-### 3. Seeding
+**The first run takes a while** (about 10 minutes plus an ~8 GB download): it downloads the iOS 26.1 simulator and builds the dev client on your Mac. Later runs skip both and start in seconds.
 
-`npm run dev` seeds the emulator automatically with mock NWS flood alerts around Northeastern (the map's default location) and across the US. The app only reads NWS alerts for now. To change what's on the map while it's running, from the repo root:
+Good to know:
+- **Why iOS 26.1:** on iOS 26.5 and later, Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)).
+- **After a native dependency is added** (for example `react-native-maps`), rebuild the dev client, or screens that use it will crash:
+  ```bash
+  npm run ios:setup -- --rebuild
+  ```
+- **No Simulator window?** Xcode 27 doesn't include the Simulator app, so the simulator runs in the background. The app still runs; you just need something else to see the screen, such as Claude Code's simulator panel.
+- **Slow first request after idling:** after about a minute without Firestore activity, the next request can hang for ~90 seconds while the iOS SDK reconnects to the emulator. It's fast again afterwards. This is the emulator connection, not app code.
+- **Physical iPhone:** install a dev client from EAS instead. Run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, open the latest build's page on your phone (or scan its QR code) and tap Install. Then open it and pick the running server. If every build has expired, publish a new one with `eas build --profile development --platform ios`.
+
+### Test data
+
+The map's flood alerts are seeded automatically. To change them while `npm run dev` is running:
 
 ```bash
 npm run seed:client-mock   # client's predicted flood boundaries -> hazard_zones
 npm run seed:nws-mock      # NWS flood alerts -> nws_alerts
-npm run seed:clear         # empty hazard_zones and nws_alerts
+npm run seed:clear         # empty hazard_zones and nws_alerts (users are kept)
 ```
 
-`seed:clear` doesn't touch users. For a full reset, restart `npm run dev`. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
+For the community feed, add test users and reports around Northeastern, then move the simulator there:
+
+```bash
+npm run seed:reports                                 # prints the test logins
+xcrun simctl location booted set 42.3399,-71.0889
+```
+
+Rerunning `seed:reports` replaces all reports. For a full reset, restart `npm run dev`. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
 
 ## Implementing Figma designs (optional, Claude Code only)
 
-Reference: https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/#claude-code
+Connect Claude Code to Figma once, and it can read exact dimensions, colors and spacing from a design instead of guessing from a screenshot. ([Figma's setup docs](https://developers.figma.com/docs/figma-mcp-server/remote-server-installation/#claude-code))
 
-If you're using Claude Code to implement a screen from Figma, connect it to your Figma account once so it can pull exact dimensions/colors/spacing instead of guessing from screenshots.
+**Setup (once):**
+1. `claude plugin install figma@claude-plugins-official`, then restart Claude Code.
+2. Run `/mcp`, select `figma`, and click **Authenticate**. Log in to Figma in the browser window that opens and click **Allow Access**.
+3. Check that it says "Connected to figma".
 
-### One-time setup
-
-1. Install the plugin: `claude plugin install figma@claude-plugins-official`
-2. Restart Claude Code
-3. Run `/mcp`, select `figma`, click **Authenticate** — a browser window opens for Figma login, click **Allow Access** there
-4. Confirm it says "Connected to figma"
-
-The browser is only used for that one-time login. After this, you're done setting up — no need to repeat it for future screens.
-
-### Using it (every time you implement a screen)
-
-This part does **not** happen in the browser — it happens entirely in your Claude Code chat:
-
-1. In Figma (browser or desktop app), click the specific frame you want implemented to select it
-2. Right-click → **Copy link to selection**
-3. Switch back to **Claude Code** and paste that link into the chat, e.g. "implement this screen: `<link>`"
-
-Claude reads the exact design data from that link (dimensions, colors, spacing, layer structure) rather than guessing from a screenshot.
+**Each screen:** in Figma, select the frame, right-click → **Copy link to selection**, and paste the link into Claude Code with a request like "implement this screen: `<link>`".
