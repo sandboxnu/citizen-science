@@ -2,8 +2,8 @@ import * as admin from "firebase-admin";
 import * as path from "path";
 import * as fs from "fs";
 import { assertEmulatorRunning } from "./emulator";
-import { generateUsAlerts } from "./mock-us-alerts";
 import { NWSFeatureSchema, NWSResponseSchema, type NWSFeature } from "../src/nwsAlerts";
+import { cacheZoneGeometries } from "../src/nwsZones";
 
 // Points to local emulator — do not change
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
@@ -47,13 +47,9 @@ function shiftToNow(properties: NWSFeature["properties"]) {
 async function seed() {
   await assertEmulatorRunning();
 
-  // The generated US-wide alerts are already timed relative to now.
-  const alerts = [
-    ...features.map(({ geometry, properties }) => ({ geometry, properties: shiftToNow(properties) })),
-    ...generateUsAlerts(),
-  ];
+  const alerts = features.map(({ geometry, properties }) => ({ geometry, properties: shiftToNow(properties) }));
 
-  // Clear the old mock alerts first so shapes removed from the generator don't linger.
+  // Clear the old mock alerts first so alerts removed from the file don't linger.
   await db.recursiveDelete(db.collection("nws_alerts"));
 
   // A batch holds at most 500 writes.
@@ -69,6 +65,12 @@ async function seed() {
     await batch.commit();
   }
   console.log(`Seeded ${alerts.length} mock NWS alerts into nws_alerts.`);
+
+  await cacheZoneGeometries(
+    db,
+    features.filter(({ geometry }) => !geometry).flatMap(({ properties }) => properties.affectedZones ?? [])
+  );
+  console.log("Cached zone outlines into nws_zones.");
 }
 
 seed().catch(console.error);

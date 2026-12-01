@@ -2,7 +2,7 @@ import geohash from 'ngeohash';
 
 export type LatLng = { latitude: number; longitude: number };
 
-const EARTH_RADIUS_M = 6_371_000;
+export const EARTH_RADIUS_M = 6_371_000;
 // Same sphere as distanceMeters, so the cell search never stops short of the haversine radius.
 const METERS_PER_DEGREE_LAT = (EARTH_RADIUS_M * Math.PI) / 180;
 
@@ -18,7 +18,7 @@ export const FEED_GEOHASH_PRECISION = 4;
 export const encodeGeohash = ({ latitude, longitude }: LatLng, precision = FEED_GEOHASH_PRECISION): string =>
   geohash.encode(latitude, longitude, precision);
 
-const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+export const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 export function distanceMeters(a: LatLng, b: LatLng): number {
   const dLat = toRadians(b.latitude - a.latitude);

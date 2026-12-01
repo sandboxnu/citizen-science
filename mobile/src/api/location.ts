@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
 
+import { MOCK_USER_LOCATION } from '@/constants/mock-location';
 import type { LatLng } from '@/lib/geo';
 
 // Called once on submit and stored on the report: the device geocoder is rate-limited, so the feed can't geocode
@@ -14,8 +15,8 @@ export async function getPlaceName(point: LatLng): Promise<string | undefined> {
   }
 }
 
-// Same fallback as the map (Richards Hall, Northeastern) when location permission is denied.
-const FALLBACK_CENTER: LatLng = { latitude: 42.3399, longitude: -71.0889 };
+// Same spot as the map's mock location when location permission is denied.
+const FALLBACK_CENTER: LatLng = MOCK_USER_LOCATION;
 
 export async function getFeedCenter(): Promise<LatLng> {
   try {
