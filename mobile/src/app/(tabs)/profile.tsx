@@ -1,22 +1,15 @@
 import { signOut } from '@react-native-firebase/auth';
 import { deleteField, doc, onSnapshot, updateDoc } from '@react-native-firebase/firestore';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import {
-  Alert,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { auth, firestore } from '@/api/firebase';
+import { ConfirmModal } from '@/components/profile/confirm-modal';
+import { EditingField, ProfileField } from '@/components/profile/profile-field';
+import { TabButton } from '@/components/profile/profile-tab-button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
-import { auth, firestore } from '@/lib/firebase';
+import { useAuth } from '@/hooks/use-auth';
 
 type UserProfile = {
   firstName: string;
@@ -188,151 +181,6 @@ export default function ProfileScreen() {
   );
 }
 
-type TabButtonProps = {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-};
-
-function TabButton({ label, active, onPress }: TabButtonProps) {
-  return (
-    <Pressable
-      style={[styles.tab, active && styles.tabActive]}
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}>
-      <Text style={[styles.tabText, active && styles.tabTextActive]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-type ProfileFieldProps = {
-  label: string;
-  value: string;
-  onEdit: () => void;
-};
-
-function ProfileField({ label, value, onEdit }: ProfileFieldProps) {
-  return (
-    <View style={styles.field}>
-      <View style={styles.fieldBody}>
-        <Text style={styles.fieldLabel}>{label}</Text>
-        <Text style={styles.fieldValue}>{value}</Text>
-      </View>
-      <Pressable
-        style={styles.editButton}
-        onPress={onEdit}
-        accessibilityRole="button"
-        accessibilityLabel={`Edit ${label.toLowerCase()}`}>
-        <SymbolView
-          name={{ ios: 'pencil', android: 'edit', web: 'edit' }}
-          size={12}
-          tintColor={ProfileColors.primary}
-        />
-        <Text style={styles.editText}>Edit</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-type EditingFieldProps = {
-  label: string;
-  initialValue: string;
-  onCancel: () => void;
-  onSave: (value: string) => void;
-};
-
-// Inline editor that replaces a field's card while it's being edited.
-function EditingField({ label, initialValue, onCancel, onSave }: EditingFieldProps) {
-  const [value, setValue] = useState(initialValue);
-
-  return (
-    <View style={styles.editingField}>
-      <Text style={styles.editingLabel}>{label}</Text>
-      <TextInput
-        style={styles.input}
-        value={value}
-        onChangeText={setValue}
-        autoFocus
-        autoCapitalize={label === 'Name' ? 'words' : 'none'}
-        keyboardType={label === 'Email' ? 'email-address' : 'default'}
-        accessibilityLabel={label}
-      />
-      <View style={styles.editingActions}>
-        <Pressable style={styles.cancelButton} onPress={onCancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
-        <Pressable style={styles.saveButton} onPress={() => onSave(value)}>
-          <Text style={styles.saveText}>Save</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
-
-type ConfirmModalProps = {
-  visible: boolean;
-  icon: SymbolViewProps['name'];
-  iconColor: string;
-  title: string;
-  message: string;
-  confirmLabel: string;
-  confirmColor: string;
-  cancelColor: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-};
-
-function ConfirmModal({
-  visible,
-  icon,
-  iconColor,
-  title,
-  message,
-  confirmLabel,
-  confirmColor,
-  cancelColor,
-  onCancel,
-  onConfirm,
-}: ConfirmModalProps) {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={styles.backdrop} onPress={onCancel}>
-        {/* Swallow presses on the card so they don't dismiss the dialog. */}
-        <Pressable style={styles.dialog} onPress={() => {}}>
-          <Pressable
-            style={styles.closeButton}
-            onPress={onCancel}
-            hitSlop={Spacing.two}
-            accessibilityRole="button"
-            accessibilityLabel="Close">
-            <SymbolView
-              name={{ ios: 'xmark', android: 'close', web: 'close' }}
-              size={20}
-              tintColor={ProfileColors.text}
-            />
-          </Pressable>
-          <View style={styles.dialogTitleRow}>
-            <SymbolView name={icon} size={18} tintColor={iconColor} />
-            <Text style={styles.dialogTitle}>{title}</Text>
-          </View>
-          <Text style={styles.dialogMessage}>{message}</Text>
-          <View style={styles.dialogActions}>
-            <Pressable style={styles.dialogCancel} onPress={onCancel}>
-              <Text style={[styles.dialogCancelText, { color: cancelColor }]}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.dialogConfirm, { backgroundColor: confirmColor }]}
-              onPress={onConfirm}>
-              <Text style={styles.dialogConfirmText}>{confirmLabel}</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: ProfileColors.background },
   content: {
@@ -357,77 +205,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 24, fontFamily: FontFamily.medium, color: ProfileColors.text },
   username: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.text },
   tabs: { flexDirection: 'row', marginBottom: Spacing.three },
-  tab: {
-    paddingHorizontal: Spacing.ten,
-    paddingVertical: Spacing.seven,
-    borderBottomWidth: 1,
-    borderBottomColor: 'transparent',
-  },
-  tabActive: {
-    backgroundColor: ProfileColors.tabActiveBackground,
-    borderBottomColor: ProfileColors.tabIndicator,
-  },
-  tabText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.tabText },
-  tabTextActive: { color: ProfileColors.tabActiveText },
   fields: { gap: Spacing.three },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: ProfileColors.border,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.seven,
-    paddingVertical: Spacing.seven,
-  },
-  fieldBody: { flex: 1, gap: Spacing.one },
-  fieldLabel: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.label },
-  fieldValue: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.text },
-  editButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderWidth: 1,
-    borderColor: ProfileColors.primary,
-    borderRadius: 500,
-    paddingHorizontal: Spacing.seven,
-    paddingVertical: Spacing.two,
-  },
-  editText: { fontFamily: FontFamily.regular, fontSize: 12, color: ProfileColors.primary },
-  editingField: {
-    gap: Spacing.seven,
-    backgroundColor: ProfileColors.editingBackground,
-    borderWidth: 1,
-    borderColor: ProfileColors.editingBorder,
-    borderRadius: Spacing.one,
-    padding: Spacing.three,
-  },
-  editingLabel: { fontFamily: FontFamily.regular, fontSize: 12, color: ProfileColors.text },
-  input: {
-    backgroundColor: ProfileColors.background,
-    borderWidth: 1,
-    borderColor: ProfileColors.inputBorder,
-    borderRadius: Spacing.one,
-    paddingHorizontal: Spacing.seven,
-    paddingVertical: Spacing.seven,
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    color: ProfileColors.text,
-  },
-  editingActions: { flexDirection: 'row', gap: Spacing.two },
-  cancelButton: {
-    backgroundColor: ProfileColors.background,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  cancelText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.primary },
-  saveButton: {
-    backgroundColor: ProfileColors.primary,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  saveText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.onPrimary },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -444,40 +222,4 @@ const styles = StyleSheet.create({
   },
   signOutText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.signOutText },
   emptyText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.label, marginTop: Spacing.three },
-  backdrop: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    backgroundColor: ProfileColors.backdrop,
-  },
-  dialog: {
-    backgroundColor: ProfileColors.background,
-    borderRadius: Spacing.two,
-    paddingTop: Spacing.three,
-    paddingHorizontal: Spacing.eleven,
-    paddingBottom: Spacing.five,
-  },
-  closeButton: { alignSelf: 'flex-end', marginRight: Spacing.one, marginBottom: Spacing.one },
-  dialogTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    marginBottom: Spacing.two,
-  },
-  dialogTitle: { fontSize: 20, fontFamily: FontFamily.semiBold, color: ProfileColors.dialogText },
-  dialogMessage: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.dialogMessageText, lineHeight: 16.8 },
-  dialogActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: Spacing.four,
-  },
-  dialogCancel: { flex: 1, alignItems: 'center', paddingVertical: Spacing.ten },
-  dialogCancelText: { fontFamily: FontFamily.regular, fontSize: 14 },
-  dialogConfirm: {
-    flex: 1,
-    alignItems: 'center',
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.ten,
-  },
-  dialogConfirmText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.onPrimary },
 });

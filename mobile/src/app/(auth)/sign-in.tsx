@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { AuthSheet } from '@/components/auth/auth-sheet';
 import { PasswordField, UsernameField } from '@/components/auth/form-field';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
-import { auth, firestore } from '@/lib/firebase';
+import { auth, firestore } from '@/api/firebase';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 

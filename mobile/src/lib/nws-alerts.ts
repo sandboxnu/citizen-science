@@ -1,6 +1,4 @@
-import { firestore } from '@/lib/firebase';
 import { parseHazardZoneGeometry, type HazardPolygon } from '@/lib/hazard-zones';
-import { collection, onSnapshot, type Unsubscribe } from '@react-native-firebase/firestore';
 
 export type NwsAlert = {
   id: string;
@@ -18,7 +16,7 @@ export type NwsAlert = {
   instruction?: string;
 };
 
-type NwsAlertDoc = Omit<NwsAlert, 'id' | 'polygons'> & { geometry?: string | null };
+export type NwsAlertDoc = Omit<NwsAlert, 'id' | 'polygons'> & { geometry?: string | null };
 
 function parsePolygons(geometry: string | null | undefined): HazardPolygon[] {
   if (!geometry) return [];
@@ -36,20 +34,9 @@ function isActive(alert: NwsAlertDoc): boolean {
   return !alert.expires || Date.parse(alert.expires) > Date.now();
 }
 
-export function subscribeToNwsAlerts(
-  onChange: (alerts: NwsAlert[]) => void,
-  onError: (error: Error) => void
-): Unsubscribe {
-  return onSnapshot(
-    collection(firestore, 'nws_alerts'),
-    (snapshot) => {
-      onChange(
-        snapshot.docs
-          .map((doc) => ({ id: doc.id, data: doc.data() as NwsAlertDoc }))
-          .filter(({ data }) => isActive(data))
-          .map(({ id, data: { geometry, ...fields } }) => ({ ...fields, id, polygons: parsePolygons(geometry) }))
-      );
-    },
-    onError
-  );
+/** The active alerts among `nws_alerts` documents, with their geometry parsed into polygons. */
+export function toActiveNwsAlerts(docs: { id: string; data: NwsAlertDoc }[]): NwsAlert[] {
+  return docs
+    .filter(({ data }) => isActive(data))
+    .map(({ id, data: { geometry, ...fields } }) => ({ ...fields, id, polygons: parsePolygons(geometry) }));
 }

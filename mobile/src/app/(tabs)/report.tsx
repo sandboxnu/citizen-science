@@ -2,29 +2,25 @@ import { Image, type ImageSource } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
-import { Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { deleteReportPhotos, submitPostDisasterReport, uploadReportPhoto } from '@/api/reports';
+import { AddEvidenceRow, EvidenceRow, type EvidenceOption, SelectedEvidenceCard } from '@/components/report/evidence-options';
+import { CloseReportButton } from '@/components/report/close-report-button';
+import { DeleteReportModal } from '@/components/report/delete-report-modal';
+import { DisasterTile } from '@/components/report/disaster-tile';
 import {
   emptyEvidenceDetails,
   type EvidenceDetails,
   EvidenceDetailsStep,
 } from '@/components/report/evidence-details-step';
-import { CloseReportButton } from '@/components/report/close-report-button';
 import { ReportReview } from '@/components/report/report-review';
 import { ReportSuccess } from '@/components/report/report-success';
+import { WarningBanner } from '@/components/report/warning-banner';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
-import { useAuth } from '@/lib/auth-context';
-import {
-  type Concern,
-  deleteReportPhotos,
-  isKnownConcernType,
-  type KnownConcernType,
-  MAX_CONCERNS,
-  submitPostDisasterReport,
-  toConcernType,
-  uploadReportPhoto,
-} from '@/lib/reports';
+import { useAuth } from '@/hooks/use-auth';
+import { type Concern, ConcernType, concernLabel, MAX_CONCERNS, toConcern } from '@/lib/reports';
 
 type DisasterType = 'flooding';
 
@@ -40,67 +36,53 @@ const DISASTER_TYPES: {
   },
 ];
 
-type EvidenceOption = {
-  value: KnownConcernType;
-  title: string;
-  description: string;
-  icon: ImageSource;
-};
-
-// Evidence the user typed in themselves is kept in state as `custom:<what they typed>`, so the card can show their
-// original text.
+// Selection key for evidence the user typed in themselves. Only used on this screen; it's saved as Other.
 const CUSTOM_EVIDENCE_PREFIX = 'custom:';
 const MAX_CUSTOM_EVIDENCE_LENGTH = 100;
 
 const isCustomEvidence = (value: string) => value.startsWith(CUSTOM_EVIDENCE_PREFIX);
 
+type SelectedEvidence = { value: string; type: ConcernType; customLabel?: string; title: string };
+
 const EVIDENCE_OPTIONS: Record<DisasterType, EvidenceOption[]> = {
   flooding: [
     {
-      value: 'high_waterline',
-      title: 'High Waterline',
+      value: ConcernType.HighWaterline,
       description: 'Marks on walls or trees showing how high water rose.',
       icon: require('@/assets/images/reportIcons/waves.svg'),
     },
     {
-      value: 'standing_water',
-      title: 'Standing Water',
+      value: ConcernType.StandingWater,
       description: 'Water pooling in streets, yards, or fields that isn’t draining.',
       icon: require('@/assets/images/reportIcons/cloud-rain.svg'),
     },
     {
-      value: 'impassable_roadway',
-      title: 'Impassable Roadway',
+      value: ConcernType.ImpassableRoadway,
       description: 'Roads blocked or unsafe to cross because of floodwater, mud, or debris.',
       icon: require('@/assets/images/reportIcons/cone.svg'),
     },
     {
-      value: 'building_water_damage',
-      title: 'Building Water Damage',
+      value: ConcernType.BuildingWaterDamage,
       description: 'Water around or inside a building structure that has left damage behind.',
       icon: require('@/assets/images/reportIcons/building-complex.svg'),
     },
     {
-      value: 'infrastructure_damage',
-      title: 'Infrastructure Damage',
+      value: ConcernType.InfrastructureDamage,
       description: 'Roads, bridges, culverts, pipes, wells, or septic systems damaged or collapsed.',
       icon: require('@/assets/images/reportIcons/road.svg'),
     },
     {
-      value: 'crop_damage',
-      title: 'Crop Damage',
+      value: ConcernType.CropDamage,
       description: 'Flooded fields, or plants and crops that are damaged or washed out.',
       icon: require('@/assets/images/reportIcons/sprout.svg'),
     },
     {
-      value: 'power_utility_damage',
-      title: 'Power or Utility Damage',
+      value: ConcernType.PowerUtilityDamage,
       description: 'Downed lines, flooded electrical equipment, or damaged utilities.',
       icon: require('@/assets/images/reportIcons/zap-off.svg'),
     },
     {
-      value: 'submerged_vehicle',
-      title: 'Submerged Vehicle',
+      value: ConcernType.SubmergedVehicle,
       description: 'Car partially or fully underwater or stranded.',
       icon: require('@/assets/images/reportIcons/car.svg'),
     },
@@ -148,22 +130,27 @@ export default function ReportScreen() {
     const options = EVIDENCE_OPTIONS[disasterType].filter((option) => !evidence.includes(option.value));
     if (!query) return options;
     return options.filter(
-      (option) => option.title.toLowerCase().includes(query) || option.description.toLowerCase().includes(query),
+      (option) => concernLabel(option.value).toLowerCase().includes(query) || option.description.toLowerCase().includes(query),
     );
   }, [disasterType, evidenceQuery, evidence]);
 
   const selectedEvidence = disasterType
-    ? evidence.flatMap((value) => {
-        if (isCustomEvidence(value)) return [{ value, title: value.slice(CUSTOM_EVIDENCE_PREFIX.length) }];
+    ? evidence.flatMap((value): SelectedEvidence[] => {
+        if (isCustomEvidence(value)) {
+          const customLabel = value.slice(CUSTOM_EVIDENCE_PREFIX.length);
+          return [{ value, type: ConcernType.Other, customLabel, title: concernLabel(ConcernType.Other, customLabel) }];
+        }
         const option = EVIDENCE_OPTIONS[disasterType].find((o) => o.value === value);
-        return option ? [{ value, title: option.title }] : [];
+        return option ? [{ value, type: option.value, title: concernLabel(option.value) }] : [];
       })
     : [];
 
   const trimmedQuery = evidenceQuery.trim().slice(0, MAX_CUSTOM_EVIDENCE_LENGTH);
-  const queryType = toConcernType(trimmedQuery);
-  const alreadySelected = selectedEvidence.some((e) => toConcernType(e.title) === queryType);
-  const canAddCustomEvidence = queryType !== '' && evidenceOptions.length === 0 && !alreadySelected;
+  const queryConcern = toConcern(trimmedQuery);
+  const alreadySelected = selectedEvidence.some(
+    (e) => e.type === queryConcern.type && e.customLabel?.toLowerCase() === queryConcern.customLabel?.toLowerCase()
+  );
+  const canAddCustomEvidence = trimmedQuery !== '' && evidenceOptions.length === 0 && !alreadySelected;
 
   const handleSelectType = (type: DisasterType) => {
     setEvidence([]);
@@ -184,7 +171,8 @@ export default function ReportScreen() {
   };
 
   const addCustomEvidence = () => {
-    const value = isKnownConcernType(queryType) ? queryType : `${CUSTOM_EVIDENCE_PREFIX}${trimmedQuery}`;
+    const value =
+      queryConcern.type === ConcernType.Other ? `${CUSTOM_EVIDENCE_PREFIX}${queryConcern.customLabel}` : queryConcern.type;
     setEvidence((current) =>
       current.includes(value) || current.length >= MAX_CONCERNS ? current : [...current, value],
     );
@@ -202,7 +190,6 @@ export default function ReportScreen() {
     if (hasProgress) setShowDeleteModal(true);
   };
 
-  // The X always leaves the report flow, asking first if there's anything to lose.
   const handleClose = () => {
     if (hasProgress) setShowDeleteModal(true);
     else router.navigate('/');
@@ -262,7 +249,8 @@ export default function ReportScreen() {
         evidenceDetails.map(async ({ evidence: e, details: d, location, observedAt }) => {
           const description = d.description.trim();
           return {
-            type: isCustomEvidence(e.value) ? toConcernType(e.title) : e.value,
+            type: e.type,
+            ...(e.customLabel && { customLabel: e.customLabel }),
             latitude: location.latitude,
             longitude: location.longitude,
             locationSource: d.locationSource,
@@ -590,191 +578,6 @@ export default function ReportScreen() {
   );
 }
 
-type DeleteReportModalProps = {
-  visible: boolean;
-  onClose: () => void;
-  onDelete: () => void;
-};
-
-function DeleteReportModal({ visible, onClose, onDelete }: DeleteReportModalProps) {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" />
-        <View style={styles.modalCard} accessibilityViewIsModal>
-          <Pressable
-            style={styles.modalClose}
-            onPress={onClose}
-            hitSlop={Spacing.two}
-            accessibilityRole="button"
-            accessibilityLabel="Close">
-            <SymbolView
-              name={{ ios: 'xmark', android: 'close', web: 'close' }}
-              size={20}
-              tintColor={ReportColors.modalText}
-            />
-          </Pressable>
-
-          <View style={styles.modalTitleRow}>
-            <SymbolView
-              name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-              size={22}
-              tintColor={ReportColors.destructive}
-            />
-            <Text style={styles.modalTitle} accessibilityRole="header">
-              Delete this report?
-            </Text>
-          </View>
-          <Text style={styles.modalBody}>
-            Your evidence selections and any photos you added will be deleted. This can’t be undone.
-          </Text>
-
-          <View style={styles.modalActions}>
-            <Pressable style={[styles.button, styles.modalButton]} onPress={onClose} accessibilityRole="button">
-              <Text style={[styles.buttonText, styles.modalCancelText]}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.button, styles.modalButton, styles.deleteButton]}
-              onPress={onDelete}
-              accessibilityRole="button">
-              <Text style={[styles.buttonText, styles.deleteText]}>Delete report</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-function WarningBanner({ onDismiss }: { onDismiss: () => void }) {
-  return (
-    <View style={styles.warning}>
-      <View style={styles.warningBody}>
-        <View style={styles.warningTitleRow}>
-          <SymbolView
-            name={{
-              ios: 'exclamationmark.triangle',
-              android: 'warning',
-              web: 'warning',
-            }}
-            size={20}
-            tintColor={ReportColors.warningText}
-          />
-          <Text style={styles.warningTitle}>Warning</Text>
-        </View>
-        <Text style={styles.warningText}>
-          In the event of an emergency,{' '}
-          <Text style={styles.warningLink} onPress={() => Linking.openURL('tel:911')} accessibilityRole="link">
-            dial 911.
-          </Text>
-        </Text>
-      </View>
-      <Pressable
-        onPress={onDismiss}
-        hitSlop={Spacing.two}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss warning">
-        <SymbolView
-          name={{ ios: 'xmark', android: 'close', web: 'close' }}
-          size={20}
-          tintColor={ReportColors.warningText}
-        />
-      </Pressable>
-    </View>
-  );
-}
-
-function SelectedEvidenceCard({ title, onRemove }: { title: string; onRemove: () => void }) {
-  return (
-    <View style={styles.selectedEvidenceCard}>
-      <Text style={styles.selectedEvidenceTitle}>{title}</Text>
-      <Pressable
-        onPress={onRemove}
-        hitSlop={Spacing.two}
-        accessibilityRole="button"
-        accessibilityLabel={`Remove ${title}`}>
-        <SymbolView
-          name={{ ios: 'trash', android: 'delete', web: 'delete' }}
-          size={20}
-          tintColor={ReportColors.tileSelectedText}
-        />
-      </Pressable>
-    </View>
-  );
-}
-
-type EvidenceRowProps = {
-  option: EvidenceOption;
-  selected: boolean;
-  showDivider: boolean;
-  onPress: () => void;
-};
-
-function EvidenceRow({ option, selected, showDivider, onPress }: EvidenceRowProps) {
-  return (
-    <Pressable
-      style={[styles.evidenceRow, showDivider && styles.evidenceDivider, selected && styles.evidenceRowSelected]}
-      onPress={onPress}
-      accessibilityRole="checkbox"
-      accessibilityLabel={`${option.title}. ${option.description}`}
-      accessibilityState={{ checked: selected }}>
-      <View style={styles.evidenceText}>
-        <Text style={styles.evidenceTitle}>{option.title}</Text>
-        <Text style={styles.evidenceDescription}>{option.description}</Text>
-      </View>
-      <Image
-        source={option.icon}
-        style={styles.icon}
-        contentFit="contain"
-        tintColor={selected ? ReportColors.tileSelectedText : ReportColors.text}
-      />
-    </Pressable>
-  );
-}
-
-function AddEvidenceRow({ title, onPress }: { title: string; onPress: () => void }) {
-  return (
-    <Pressable
-      style={[styles.evidenceRow, styles.evidenceDivider]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Add ${title} as evidence`}>
-      <Text style={[styles.evidenceText, styles.addEvidenceText]}>Add “{title}”</Text>
-      <SymbolView
-        name={{ ios: 'plus', android: 'add', web: 'add' }}
-        size={20}
-        tintColor={ReportColors.tileSelectedText}
-      />
-    </Pressable>
-  );
-}
-
-type DisasterTileProps = {
-  label: string;
-  icon: ImageSource;
-  selected: boolean;
-  onPress: () => void;
-};
-
-function DisasterTile({ label, icon, selected, onPress }: DisasterTileProps) {
-  return (
-    <Pressable
-      style={[styles.tile, selected && styles.tileSelected]}
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}>
-      <Image
-        source={icon}
-        style={styles.icon}
-        contentFit="contain"
-        tintColor={selected ? ReportColors.tileSelectedText : ReportColors.tileIcon}
-      />
-      <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: ReportColors.background },
   content: {
@@ -800,36 +603,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: ReportColors.required,
   },
-  warning: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.seven,
-    paddingVertical: Spacing.seven,
-    marginBottom: Spacing.two, // + content gap (24) = 32 between warning and card
-    borderWidth: 1,
-    borderRadius: 8,
-    borderColor: ReportColors.warningBorder,
-    backgroundColor: ReportColors.warningBackground,
-  },
-  warningBody: { flex: 1, gap: Spacing.one },
-  warningTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  warningTitle: {
-    fontFamily: FontFamily.regular,
-    fontSize: 16,
-    color: ReportColors.warningText,
-  },
-  warningText: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 16.8,
-    color: ReportColors.warningText,
-  },
-  warningLink: { textDecorationLine: 'underline', fontSize: 14 },
   card: {
     padding: Spacing.eleven,
     gap: Spacing.eleven,
@@ -854,26 +627,6 @@ const styles = StyleSheet.create({
   icon: { width: 36, height: 36 },
   chevronCollapsed: { transform: [{ rotate: '180deg' }] },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.seven },
-  tile: {
-    width: 96,
-    height: 96,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.one,
-    borderWidth: 1,
-    borderRadius: 8,
-    borderColor: ReportColors.tileBorder,
-  },
-  tileSelected: {
-    borderColor: ReportColors.tileSelectedBorder,
-    backgroundColor: ReportColors.tileSelectedBackground,
-  },
-  tileText: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    color: ReportColors.tileText,
-  },
-  tileTextSelected: { color: ReportColors.tileSelectedText },
   summaryCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -897,22 +650,6 @@ const styles = StyleSheet.create({
     color: ReportColors.title,
   },
   selectedEvidenceList: { gap: Spacing.two, marginBottom: Spacing.three },
-  selectedEvidenceCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.seven,
-    paddingVertical: Spacing.eleven,
-    borderWidth: 1,
-    borderRadius: 8,
-    borderColor: ReportColors.tileBorder,
-  },
-  selectedEvidenceTitle: {
-    flex: 1,
-    fontFamily: FontFamily.regular,
-    fontSize: 16,
-    color: ReportColors.tileSelectedText,
-  },
   evidenceIntro: { gap: Spacing.two },
   helperText: {
     fontFamily: FontFamily.regular,
@@ -934,35 +671,6 @@ const styles = StyleSheet.create({
     fontFamily: FontFamily.regular,
     fontSize: 14,
     color: ReportColors.text,
-  },
-  evidenceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.seven,
-  },
-  evidenceDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: ReportColors.cardBorder,
-  },
-  evidenceRowSelected: { backgroundColor: ReportColors.tileSelectedBackground },
-  evidenceText: { flex: 1, gap: Spacing.one },
-  evidenceTitle: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    color: ReportColors.tileSelectedText,
-  },
-  evidenceDescription: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 16.8,
-    color: ReportColors.tileText,
-  },
-  addEvidenceText: {
-    fontFamily: FontFamily.regular,
-    fontSize: 16,
-    color: ReportColors.tileSelectedText,
   },
   emptyText: {
     fontFamily: FontFamily.regular,
@@ -990,51 +698,4 @@ const styles = StyleSheet.create({
   cancelText: { color: ReportColors.cancelText },
   nextText: { color: ReportColors.onPrimary },
   nextTextDisabled: { color: ReportColors.onDisabled },
-  modalOverlay: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    backgroundColor: ReportColors.overlay,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 400,
-    paddingHorizontal: Spacing.eleven,
-    paddingTop: Spacing.five,
-    paddingBottom: Spacing.eleven,
-    gap: Spacing.two,
-    borderRadius: 8,
-    backgroundColor: ReportColors.background,
-  },
-  modalClose: {
-    position: 'absolute',
-    top: Spacing.three,
-    right: Spacing.three,
-  },
-  modalTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.seven,
-  },
-  modalTitle: {
-    fontFamily: FontFamily.semiBold,
-    fontSize: 20,
-    color: ReportColors.modalText,
-  },
-  modalBody: {
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 19.6,
-    color: ReportColors.modalText,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-    marginTop: Spacing.three,
-  },
-  modalButton: { flex: 1 },
-  modalCancelText: { color: ReportColors.modalText },
-  deleteButton: { backgroundColor: ReportColors.destructive },
-  deleteText: { color: ReportColors.onPrimary },
 });

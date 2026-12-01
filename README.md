@@ -3,7 +3,14 @@
 ## Repo structure
 
 - `firebase/`: Firestore and Storage security rules, Cloud Functions (`functions/`), and seed scripts (`functions/scripts/`).
-- `mobile/`: the Expo / React Native app.
+- `mobile/`: the Expo / React Native app. Inside `mobile/src/`:
+  - `app/`: screens (Expo Router file-based routes).
+  - `components/`: UI components, grouped by feature (`feed/`, `report/`, ...). Screens in `app/` keep only the screen itself. Closely related components can share a file, like a set of tags or a card and its rows.
+  - `hooks/`: React hooks, one per file (`use-feed.ts`, `use-auth.ts`, ...).
+  - `api/`: anything that talks to Firebase, the network or device services (location, place search).
+  - `context/`: React context providers.
+  - `lib/`: plain TypeScript with no Firebase, Expo or React: types, enums, conversions and math, so it's easy to test and reuse.
+  - `constants/`: theme colors, fonts and spacing.
 
 ## Environments
 

@@ -1,7 +1,6 @@
-import { firestore } from '@/lib/firebase';
-import { collection, getDocs } from '@react-native-firebase/firestore';
+import type { LatLng } from '@/lib/geo';
 
-export type LatLng = { latitude: number; longitude: number };
+export type { LatLng };
 
 export type HazardPolygon = {
   outer: LatLng[];
@@ -13,7 +12,7 @@ export type HazardZone = {
   polygons: HazardPolygon[];
 };
 
-type HazardZoneDoc = {
+export type HazardZoneDoc = {
   geometry?: string;
 };
 
@@ -35,23 +34,4 @@ export function parseHazardZoneGeometry(geometry: string): HazardPolygon[] {
     return parsed.coordinates.map(toHazardPolygon);
   }
   return [toHazardPolygon(parsed.coordinates)];
-}
-
-export async function fetchHazardZones(): Promise<HazardZone[]> {
-  const snapshot = await getDocs(collection(firestore, 'hazard_zones'));
-
-  const zones: HazardZone[] = [];
-  for (const doc of snapshot.docs) {
-    const data = doc.data() as HazardZoneDoc;
-    if (!data.geometry) continue;
-
-    try {
-      const polygons = parseHazardZoneGeometry(data.geometry).filter((polygon) => polygon.outer.length > 0);
-      if (polygons.length === 0) continue;
-      zones.push({ id: doc.id, polygons });
-    } catch {
-      continue;
-    }
-  }
-  return zones;
 }
