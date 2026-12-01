@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8.312,
+    padding: Spacing.two,
     borderRadius: 7.245,
     backgroundColor: RecenterButtonColors.background,
     boxShadow: `0px 0px 2px ${RecenterButtonColors.shadow}`,

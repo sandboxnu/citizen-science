@@ -6,8 +6,7 @@ import { getPlaceName } from '@/api/location';
 import { encodeGeohash } from '@/lib/geo';
 import { MAX_CONCERNS, type SubmitDuringDisasterReportInput, type SubmitPostDisasterReportInput } from '@/lib/reports';
 
-// Reports carry the author's username so the community feed can show it; other users can't read /users.
-// firestore.rules checks it matches the profile.
+// Copied onto reports because other users can't read /users. firestore.rules checks it matches the profile.
 async function getUsername(userId: string): Promise<string> {
   const snapshot = await getDoc(doc(firestore, 'users', userId));
   const username = (snapshot.data() as { username?: string } | undefined)?.username;
@@ -62,7 +61,7 @@ export async function submitPostDisasterReport(
       ...(placeName && { placeName }),
       disasterType: input.disasterType,
       createdAt: serverTimestamp(),
-      // Feed radius queries match on this cell. Multi-concern reports are placed at their first concern.
+      // Multi-concern reports are placed at their first concern.
       geohash4: encodeGeohash(first),
       concerns,
     });

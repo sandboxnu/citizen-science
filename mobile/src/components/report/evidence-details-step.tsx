@@ -19,13 +19,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CloseReportButton } from '@/components/report/close-report-button';
-import { EditButton } from '@/components/report/edit-button';
+import { EditButton } from '@/components/ui/edit-button';
 import { EditLocationModal } from '@/components/report/edit-location-modal';
 import { EditTimeModal } from '@/components/report/edit-time-modal';
 import { type PhotoSource, PhotoSourceSheet } from '@/components/report/photo-source-sheet';
 import { PreviousUploadsSheet } from '@/components/report/previous-uploads-sheet';
 import { SeveritySlider } from '@/components/report/severity-slider';
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 import { formatCoordinates, formatTime } from '@/lib/format';
 import { type Coordinates, getPhotoCoordinates, getPhotoTakenAt } from '@/lib/photo-metadata';
 import type { ValueSource } from '@/lib/reports';
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   uploadTile: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderStyle: 'dashed',
     borderColor: ReportColors.tileBorder,
   },
@@ -608,7 +608,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.seven,
     paddingTop: Spacing.seven,
     paddingBottom: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 4,
     borderColor: ReportColors.tileBorder,
     backgroundColor: ReportColors.surface,

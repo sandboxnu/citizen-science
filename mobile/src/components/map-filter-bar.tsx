@@ -1,9 +1,10 @@
-import { Image, type ImageSource } from 'expo-image';
 import { useEffect, useRef, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import type { MapOverlayFilters } from '@/components/map-overlay-sheet';
-import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
+import { FilterChip } from '@/components/ui/filter-chip';
+import { SearchBar } from '@/components/ui/search-bar';
+import { Spacing } from '@/constants/theme';
 import { DEFAULT_TIMEFRAME, isDefaultTimeframe, timeframeLabel, type Timeframe } from '@/lib/timeframe';
 
 type MapFilterBarProps = {
@@ -52,26 +53,17 @@ export function MapFilterBar({
 
   return (
     <View style={[styles.container, results ? styles.containerWithResults : null]}>
-      <View style={styles.search}>
-        <Image source={require('@/assets/images/mapIcons/search.svg')} style={styles.icon} />
-        <TextInput
-          ref={inputRef}
-          style={styles.searchInput}
-          value={query}
-          onChangeText={onChangeQuery}
-          onFocus={onFocusSearch}
-          autoCorrect={false}
-          placeholder="Search address or place..."
-          placeholderTextColor={MapOverlayColors.searchPlaceholder}
-          returnKeyType="search"
-          accessibilityLabel="Search"
-        />
-        {query.length > 0 && (
-          <Pressable onPress={onClearQuery} hitSlop={12} accessibilityRole="button" accessibilityLabel="Clear search">
-            <Image source={require('@/assets/images/mapIcons/cancel.svg')} style={styles.icon} />
-          </Pressable>
-        )}
-      </View>
+      {/* No border: the bar floats over the map. */}
+      <SearchBar
+        ref={inputRef}
+        style={styles.search}
+        value={query}
+        onChangeText={onChangeQuery}
+        onClear={onClearQuery}
+        onFocus={onFocusSearch}
+        placeholder="Search address or place..."
+        accessibilityLabel="Search"
+      />
 
       {results ?? (
         <ScrollView
@@ -85,7 +77,7 @@ export function MapFilterBar({
           }}
           style={styles.chipsScroll}
           contentContainerStyle={styles.chips}>
-          <Chip
+          <FilterChip
             label="Timeframe"
             active={timeframeActive}
             icon={
@@ -101,7 +93,7 @@ export function MapFilterBar({
             onPress={onOpenTimeframe}
             accessibilityLabel="Open timeframe filter"
           />
-          <Chip
+          <FilterChip
             label="Map Overlay"
             active={anyActive}
             icon={
@@ -118,7 +110,7 @@ export function MapFilterBar({
             accessibilityLabel="Open map overlay filters"
           />
           {timeframeActive && (
-            <Chip
+            <FilterChip
               label={timeframeLabel(timeframe)}
               active
               icon={require('@/assets/images/mapIcons/timer-light.svg')}
@@ -130,7 +122,7 @@ export function MapFilterBar({
             />
           )}
           {filters.flooding && (
-            <Chip
+            <FilterChip
               label="Flooding"
               active
               icon={require('@/assets/images/mapIcons/waves.svg')}
@@ -147,88 +139,10 @@ export function MapFilterBar({
   );
 }
 
-type ChipProps = {
-  label: string;
-  active: boolean;
-  icon: ImageSource | number;
-  trailingIcon: ImageSource | number;
-  onPress: () => void;
-  accessibilityLabel: string;
-  onTrailingPress?: () => void;
-  trailingAccessibilityLabel?: string;
-};
-
-function Chip({
-  label,
-  active,
-  icon,
-  trailingIcon,
-  onPress,
-  accessibilityLabel,
-  onTrailingPress,
-  trailingAccessibilityLabel,
-}: ChipProps) {
-  const chipStyle = [styles.chip, active ? styles.chipActive : styles.chipInactive];
-  const content = (
-    <>
-      <Image source={icon} style={styles.icon} />
-      <Text style={[styles.chipText, active ? styles.chipTextActive : styles.chipTextInactive]}>{label}</Text>
-    </>
-  );
-
-  if (!onTrailingPress) {
-    return (
-      <Pressable
-        style={[...chipStyle, styles.chipPadding]}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}>
-        {content}
-        <Image source={trailingIcon} style={styles.icon} />
-      </Pressable>
-    );
-  }
-
-  return (
-    <View style={chipStyle}>
-      <Pressable
-        style={[styles.chipBody, styles.chipBodyLeading]}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}>
-        {content}
-      </Pressable>
-      <Pressable
-        style={[styles.chipBody, styles.chipBodyTrailing]}
-        onPress={onTrailingPress}
-        hitSlop={Spacing.two}
-        accessibilityRole="button"
-        accessibilityLabel={trailingAccessibilityLabel}>
-        <Image source={trailingIcon} style={styles.icon} />
-      </Pressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { gap: Spacing.two },
   containerWithResults: { gap: Spacing.one },
-  search: {
-    height: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.ten,
-    borderRadius: 8,
-    backgroundColor: MapOverlayColors.searchBackground,
-  },
-  searchInput: {
-    flex: 1,
-    padding: 0,
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    color: MapOverlayColors.text,
-  },
+  search: { borderWidth: 0 },
   icon: { width: 16, height: 16 },
   chipsScroll: { flexGrow: 0, marginHorizontal: -Spacing.five },
   chips: {
@@ -236,24 +150,4 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.five,
   },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    borderRadius: 30,
-  },
-  chipPadding: { padding: Spacing.ten },
-  chipBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    paddingVertical: Spacing.ten,
-  },
-  chipBodyLeading: { paddingLeft: Spacing.ten, paddingRight: Spacing.half },
-  chipBodyTrailing: { paddingLeft: Spacing.half, paddingRight: Spacing.ten },
-  chipActive: { backgroundColor: MapOverlayColors.chipActive },
-  chipInactive: { backgroundColor: MapOverlayColors.chipInactive },
-  chipText: { fontFamily: FontFamily.regular, fontSize: 12 },
-  chipTextActive: { color: MapOverlayColors.chipActiveText },
-  chipTextInactive: { color: MapOverlayColors.chipInactiveText },
 });

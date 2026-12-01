@@ -1,7 +1,7 @@
 import { SymbolView } from 'expo-symbols';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 
 export function WarningBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.seven,
     paddingVertical: Spacing.seven,
     marginBottom: Spacing.two, // + content gap (24) = 32 between warning and card
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.warningBorder,
     backgroundColor: ReportColors.warningBackground,

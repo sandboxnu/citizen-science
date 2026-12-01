@@ -131,7 +131,6 @@ service cloud.firestore {
         // Precision-4 geohash of the report's location; the feed's 50-mile radius query matches on it.
         && request.resource.data.geohash4 is string
         && request.resource.data.geohash4.matches('^[0-9b-hjkmnp-z]{4}$')
-        // Optional neighborhood or city name for the feed's location tag, reverse-geocoded on the device.
         && (!('placeName' in request.resource.data)
             || (request.resource.data.placeName is string
                 && request.resource.data.placeName.size() > 0

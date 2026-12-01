@@ -2,8 +2,8 @@ import * as Location from 'expo-location';
 
 import type { LatLng } from '@/lib/geo';
 
-// Neighborhood, or else city. Stored on the report because the device geocoder is rate-limited. Undefined on
-// failure, so a report can still be submitted without one.
+// Called once on submit and stored on the report: the device geocoder is rate-limited, so the feed can't geocode
+// every post on load.
 export async function getPlaceName(point: LatLng): Promise<string | undefined> {
   try {
     const [address] = await Location.reverseGeocodeAsync(point);

@@ -20,7 +20,6 @@ export const encodeGeohash = ({ latitude, longitude }: LatLng, precision = FEED_
 
 const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
-/** Great-circle distance in meters (haversine). */
 export function distanceMeters(a: LatLng, b: LatLng): number {
   const dLat = toRadians(b.latitude - a.latitude);
   const dLon = toRadians(b.longitude - a.longitude);
@@ -32,10 +31,6 @@ export function distanceMeters(a: LatLng, b: LatLng): number {
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
-/**
- * Every geohash cell (at FEED_GEOHASH_PRECISION) that overlaps a circle: the cells covering the circle's bounding
- * box, minus those whose nearest point is outside the radius.
- */
 export function geohashCellsInRadius(center: LatLng, radiusMeters: number): string[] {
   const dLat = radiusMeters / METERS_PER_DEGREE_LAT;
   // Widest longitude the circle reaches (slightly poleward of the center), not the width at the center.

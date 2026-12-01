@@ -238,7 +238,7 @@ function WheelColumn({ label, items, index, onChange, wide }: WheelColumnProps) 
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'center', paddingHorizontal: 25, backgroundColor: ReportColors.sheetOverlay },
+  overlay: { flex: 1, justifyContent: 'center', paddingHorizontal: Spacing.four, backgroundColor: ReportColors.sheetOverlay },
   card: {
     gap: Spacing.three,
     paddingVertical: Spacing.three,

@@ -34,7 +34,6 @@ function isActive(alert: NwsAlertDoc): boolean {
   return !alert.expires || Date.parse(alert.expires) > Date.now();
 }
 
-/** The active alerts among `nws_alerts` documents, with their geometry parsed into polygons. */
 export function toActiveNwsAlerts(docs: { id: string; data: NwsAlertDoc }[]): NwsAlert[] {
   return docs
     .filter(({ data }) => isActive(data))

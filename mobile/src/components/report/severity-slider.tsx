@@ -123,7 +123,7 @@ function SliderTrack({ value, onChange }: SeveritySliderProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 15, paddingHorizontal: Spacing.four },
+  container: { gap: Spacing.three, paddingHorizontal: Spacing.four },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   question: { fontFamily: FontFamily.medium, fontSize: 16, lineHeight: 19.2, color: ReportColors.textPrimary },
   clear: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 16.8, color: ReportColors.primary },

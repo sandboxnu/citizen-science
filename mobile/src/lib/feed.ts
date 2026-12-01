@@ -1,7 +1,6 @@
 import type { LatLng } from '@/lib/geo';
 import { ConcernType, isConcernType, type DisasterType } from '@/lib/reports';
 
-/** A Firestore Timestamp, described by the methods used on it. */
 type TimestampLike = { toDate(): Date; toMillis(): number };
 
 export type FeedSlide = {
@@ -41,9 +40,7 @@ export type ReportDoc = {
   geohash4?: string;
   username?: string;
   placeName?: string;
-  // Post-disaster reports
   concerns?: ConcernDoc[];
-  // During-disaster reports
   location?: GeoPointDoc;
   photos?: PhotoDoc[];
   description?: string;

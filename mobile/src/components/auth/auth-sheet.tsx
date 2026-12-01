@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
   },
   form: {
     paddingTop: Spacing.nine,
-    paddingBottom: 36,
+    paddingBottom: Spacing.twelve,
     paddingHorizontal: Spacing.four,
     gap: Spacing.three,
   },

@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthSheet } from '@/components/auth/auth-sheet';
-import { FormField, PasswordField, UsernameField } from '@/components/auth/form-field';
+import { PasswordField, UsernameField } from '@/components/auth/form-field';
+import { TextField } from '@/components/ui/text-field';
+import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 import { auth, firestore } from '@/api/firebase';
 
@@ -69,7 +71,7 @@ export default function SignUpScreen() {
   return (
     <AuthSheet heading="Create your account">
       <View style={styles.row}>
-        <FormField
+        <TextField
           style={styles.rowItem}
           label="First name"
           required
@@ -81,7 +83,7 @@ export default function SignUpScreen() {
             clearFieldError('firstName');
           }}
         />
-        <FormField
+        <TextField
           style={styles.rowItem}
           label="Last name"
           placeholder="Enter last name"
@@ -89,7 +91,7 @@ export default function SignUpScreen() {
           onChangeText={setLastName}
         />
       </View>
-      <FormField
+      <TextField
         label="Email"
         required
         placeholder="Enter a email"
@@ -127,9 +129,7 @@ export default function SignUpScreen() {
 
       {error && <Text style={styles.error}>{error}</Text>}
 
-      <Pressable style={styles.button} onPress={handleSignUp}>
-        <Text style={styles.buttonText}>Signup</Text>
-      </Pressable>
+      <Button label="Signup" onPress={handleSignUp} style={styles.button} />
 
       <Link href="/(auth)/sign-in" asChild>
         <Pressable>
@@ -144,13 +144,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.three },
   rowItem: { flex: 1, fontSize: 14 },
   error: { color: AuthColors.error, fontFamily: FontFamily.regular, fontSize: 14 },
-  button: {
-    backgroundColor: AuthColors.primary,
-    paddingVertical: Spacing.ten,
-    borderRadius: Spacing.two,
-    alignItems: 'center',
-    marginTop: Spacing.four,
-  },
-  buttonText: { color: AuthColors.onPrimary, fontFamily: FontFamily.regular, fontSize: 14 },
+  button: { marginTop: Spacing.four },
   link: { color: AuthColors.primary, fontFamily: FontFamily.regular, fontSize: 14, textAlign: 'center' },
 });
