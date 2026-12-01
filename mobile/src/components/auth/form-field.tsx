@@ -26,7 +26,7 @@ export function FormField({ label, required, error, style, ...inputProps }: Form
   );
 }
 
-type PresetFieldProps = Omit<FormFieldProps, 'label'> & { label?: string };
+export type PresetFieldProps = Omit<FormFieldProps, 'label'> & { label?: string };
 
 export function UsernameField({ label = 'Username', ...props }: PresetFieldProps) {
   return (

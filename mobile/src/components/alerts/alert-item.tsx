@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AlertItemColors, FontFamily } from '@/constants/theme';
+import { formatDate, timeAgo } from '@/lib/format';
 
 export type AlertItemType = 'flood' | 'boundary';
 
@@ -32,23 +33,14 @@ const VARIANTS = {
 
 export function AlertItem({ type, read = false, startDate, endDate, title, message, onPress }: AlertItemProps) {
   const variant = VARIANTS[type];
-  const start = new Date(startDate).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
-  const end = new Date(endDate).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
+  const start = formatDate(new Date(startDate));
+  const end = formatDate(new Date(endDate));
   const suppliedTitle = title?.trim();
   const suppliedMessage = message?.trim();
   const displayTitle = suppliedTitle || variant.title;
   const displayMessage = suppliedMessage || (type === 'flood'
     ? `NWS issued a flooding alert from ${start} to ${end}`
     : variant.message);
-
 
   return (
     <Pressable
@@ -63,7 +55,7 @@ export function AlertItem({ type, read = false, startDate, endDate, title, messa
           <Text style={styles.title} numberOfLines={1}>
             {displayTitle}
           </Text>
-          <Text style={styles.timestamp}>{formatTimestamp(startDate)}</Text>
+          <Text style={styles.timestamp}>{timeAgo(new Date(startDate))}</Text>
         </View>
         <Text style={[styles.message, { color: variant.messageColor }]}>{displayMessage}</Text>
       </View>
@@ -71,45 +63,6 @@ export function AlertItem({ type, read = false, startDate, endDate, title, messa
   );
 }
 
-function formatTimestamp(startDate: string): string {
-  const start = new Date(startDate).getTime();
-  const now = Date.now();
-  const diff = now - start;
-
-  if (!Number.isFinite(start) || diff < 0) {
-    return new Date(startDate).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }
-
-  if (diff === 0) {
-    return 'just now';
-  }
-
-  if (diff < 60 * 1000) {
-    return `${Math.floor(diff / 1000)}s ago`;
-  }
-
-  if (diff < 60 * 60 * 1000) {
-    return `${Math.floor(diff / (60 * 1000))}m ago`;
-  }
-
-  if (diff < 24 * 60 * 60 * 1000) {
-    return `${Math.floor(diff / (60 * 60 * 1000))}h ago`;
-  }
-
-  if (diff < 7 * 24 * 60 * 60 * 1000) {
-    return `${Math.floor(diff / (24 * 60 * 60 * 1000))}d ago`;
-  }
-
-  return new Date(startDate).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-}
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',

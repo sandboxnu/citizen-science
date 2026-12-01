@@ -2,14 +2,7 @@ import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
-
-export const SEVERITY_LEVELS = [
-  { label: 'Low', description: 'Little or no damage. Nothing needs to be done.' },
-  { label: 'Minor', description: 'Small or limited damage. Easy to fix or clean up.' },
-  { label: 'Moderate', description: 'Noticeable damage. Still usable but needs repair.' },
-  { label: 'High', description: 'Serious damage. Unsafe or unusable until it’s fixed.' },
-  { label: 'Critical', description: 'Severe damage. Immediate danger or risk to life.' },
-] as const;
+import { SEVERITY_LEVELS } from '@/lib/reports';
 
 // Fill + thumb ring color for each level (index 0 = level 1, which has no fill).
 const LEVEL_COLORS = [

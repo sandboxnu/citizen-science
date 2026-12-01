@@ -1,65 +1,9 @@
 import { Image, type ImageSource } from 'expo-image';
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
 import { FeedColors, FontFamily, Spacing } from '@/constants/theme';
-import { isKnownConcernType, type ConcernType, type DisasterType, type KnownConcernType } from '@/lib/reports';
-
-const EVIDENCE: Record<KnownConcernType, { label: string; icon: ImageSource }> = {
-  high_waterline: { label: 'High Waterline', icon: require('@/assets/images/feedIcons/high-waterline.svg') },
-  standing_water: { label: 'Standing Water', icon: require('@/assets/images/feedIcons/standing-water.svg') },
-  impassable_roadway: {
-    label: 'Impassable Roadway',
-    icon: require('@/assets/images/feedIcons/impassable-roadway.svg'),
-  },
-  building_water_damage: {
-    label: 'Building Water Damage',
-    icon: require('@/assets/images/feedIcons/building-water-damage.svg'),
-  },
-  infrastructure_damage: {
-    label: 'Infrastructure Damage',
-    icon: require('@/assets/images/feedIcons/infrastructure-damage.svg'),
-  },
-  power_utility_damage: {
-    label: 'Power / Utility Damage',
-    icon: require('@/assets/images/feedIcons/power-utility-damage.svg'),
-  },
-  submerged_vehicle: { label: 'Submerged Vehicle', icon: require('@/assets/images/feedIcons/submerged-vehicle.svg') },
-  crop_damage: { label: 'Crop Damage', icon: require('@/assets/images/feedIcons/crop-damage.svg') },
-};
-
-const DISASTER_LABELS: Record<DisasterType, string> = {
-  flooding: 'Flooding',
-  earthquake: 'Earthquake',
-  forest_fire: 'Forest Fire',
-};
-
-// Custom evidence is stored snake_cased (see toConcernType), so turn it back into words.
-const humanize = (type: string) => type.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-
-/** Outlined evidence-type tag. Custom ("Other") evidence shows the user's text with the disaster-type icon. */
-export function EvidenceTag({ type }: { type: ConcernType }) {
-  const known = isKnownConcernType(type) ? EVIDENCE[type] : null;
-  return (
-    <OutlinedTag
-      icon={known?.icon ?? require('@/assets/images/feedIcons/other.svg')}
-      label={known?.label ?? humanize(type)}
-    />
-  );
-}
-
-/** Outlined "Severity: X" tag. High and Critical are orange. */
-export function SeverityTag({ rating }: { rating: number }) {
-  const level = SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
-  const accent = level.label === 'High' || level.label === 'Critical';
-  return (
-    <OutlinedTag
-      icon={accent ? require('@/assets/images/feedIcons/caution-high.svg') : require('@/assets/images/feedIcons/caution.svg')}
-      label={`Severity: ${level.label}`}
-      accent={accent}
-    />
-  );
-}
+import { ConcernType, concernLabel, severityLevel, type DisasterType } from '@/lib/reports';
 
 function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string; accent?: boolean }) {
   return (
@@ -72,24 +16,69 @@ function OutlinedTag({ icon, label, accent }: { icon: ImageSource; label: string
   );
 }
 
-/** Grey rounded pills next to the username: disaster type, then location. */
-export function LocationPill({ name }: { name: string }) {
+const EVIDENCE_ICONS: Record<ConcernType, ImageSource> = {
+  [ConcernType.HighWaterline]: require('@/assets/images/feedIcons/high-waterline.svg'),
+  [ConcernType.StandingWater]: require('@/assets/images/feedIcons/standing-water.svg'),
+  [ConcernType.ImpassableRoadway]: require('@/assets/images/feedIcons/impassable-roadway.svg'),
+  [ConcernType.BuildingWaterDamage]: require('@/assets/images/feedIcons/building-water-damage.svg'),
+  [ConcernType.InfrastructureDamage]: require('@/assets/images/feedIcons/infrastructure-damage.svg'),
+  [ConcernType.PowerUtilityDamage]: require('@/assets/images/feedIcons/power-utility-damage.svg'),
+  [ConcernType.SubmergedVehicle]: require('@/assets/images/feedIcons/submerged-vehicle.svg'),
+  [ConcernType.CropDamage]: require('@/assets/images/feedIcons/crop-damage.svg'),
+  [ConcernType.Other]: require('@/assets/images/feedIcons/other.svg'),
+};
+
+export function EvidenceTag({ type, customLabel }: { type: ConcernType; customLabel?: string }) {
+  return <OutlinedTag icon={EVIDENCE_ICONS[type]} label={concernLabel(type, customLabel)} />;
+}
+
+/** Outlined "Severity: X" tag. High and Critical are orange. */
+export function SeverityTag({ rating }: { rating: number }) {
+  const level = severityLevel(rating);
+  const accent = level.label === 'High' || level.label === 'Critical';
+  return (
+    <OutlinedTag
+      icon={accent ? require('@/assets/images/feedIcons/caution-high.svg') : require('@/assets/images/feedIcons/caution.svg')}
+      label={`Severity: ${level.label}`}
+      accent={accent}
+    />
+  );
+}
+
+function FeedPill({ icon, label }: { icon: ReactNode; label: string }) {
   return (
     <View style={styles.pill}>
-      <View style={styles.locationIconSlot}>
-        <Image source={require('@/assets/images/feedIcons/tag-location.svg')} style={styles.locationIcon} />
-      </View>
-      <Text style={styles.pillText}>{name}</Text>
+      {icon}
+      <Text style={styles.pillText}>{label}</Text>
     </View>
   );
 }
 
+export function LocationPill({ name }: { name: string }) {
+  return (
+    <FeedPill
+      label={name}
+      icon={
+        <View style={styles.locationIconSlot}>
+          <Image source={require('@/assets/images/feedIcons/tag-location.svg')} style={styles.locationIcon} />
+        </View>
+      }
+    />
+  );
+}
+
+const DISASTER_LABELS: Record<DisasterType, string> = {
+  flooding: 'Flooding',
+  earthquake: 'Earthquake',
+  forest_fire: 'Forest Fire',
+};
+
 export function DisasterPill({ type }: { type: DisasterType }) {
   return (
-    <View style={styles.pill}>
-      <Image source={require('@/assets/images/feedIcons/tag-flooding.svg')} style={styles.disasterIcon} />
-      <Text style={styles.pillText}>{DISASTER_LABELS[type]}</Text>
-    </View>
+    <FeedPill
+      label={DISASTER_LABELS[type]}
+      icon={<Image source={require('@/assets/images/feedIcons/tag-flooding.svg')} style={styles.disasterIcon} />}
+    />
   );
 }
 
@@ -118,8 +107,8 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     backgroundColor: FeedColors.pill,
   },
+  pillText: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.pillText },
   locationIconSlot: { width: 12, height: 16, justifyContent: 'center' },
   locationIcon: { width: 12, height: 14.4 },
   disasterIcon: { width: 12, height: 12 },
-  pillText: { fontFamily: FontFamily.regular, fontSize: 12, color: FeedColors.pillText },
 });

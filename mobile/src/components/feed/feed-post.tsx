@@ -87,7 +87,7 @@ export const FeedPost = memo(function FeedPost({ post }: { post: FeedPostData })
 
       {(slide.concernType || slide.damageRating) && (
         <View style={styles.tags}>
-          {slide.concernType ? <EvidenceTag type={slide.concernType} /> : null}
+          {slide.concernType ? <EvidenceTag type={slide.concernType} customLabel={slide.customLabel} /> : null}
           {slide.damageRating ? <SeverityTag rating={slide.damageRating} /> : null}
         </View>
       )}

@@ -1,7 +1,8 @@
+import geohash from 'ngeohash';
+
 export type LatLng = { latitude: number; longitude: number };
 
-const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
-const EARTH_RADIUS_M = 6_371_000;
+export const EARTH_RADIUS_M = 6_371_000;
 // Same sphere as distanceMeters, so the cell search never stops short of the haversine radius.
 const METERS_PER_DEGREE_LAT = (EARTH_RADIUS_M * Math.PI) / 180;
 
@@ -14,92 +15,49 @@ export const METERS_PER_MILE = 1609.344;
  */
 export const FEED_GEOHASH_PRECISION = 4;
 
-const CELL_LON_DEG = 360 / 2 ** Math.ceil((FEED_GEOHASH_PRECISION * 5) / 2);
-const CELL_LAT_DEG = 180 / 2 ** Math.floor((FEED_GEOHASH_PRECISION * 5) / 2);
+export const encodeGeohash = ({ latitude, longitude }: LatLng, precision = FEED_GEOHASH_PRECISION): string =>
+  geohash.encode(latitude, longitude, precision);
 
-export function encodeGeohash({ latitude, longitude }: LatLng, precision = FEED_GEOHASH_PRECISION): string {
-  let latMin = -90;
-  let latMax = 90;
-  let lonMin = -180;
-  let lonMax = 180;
-  let hash = '';
-  let bits = 0;
-  let value = 0;
-  let evenBit = true; // Geohash interleaves bits starting with longitude.
-  while (hash.length < precision) {
-    if (evenBit) {
-      const mid = (lonMin + lonMax) / 2;
-      if (longitude >= mid) {
-        value = value * 2 + 1;
-        lonMin = mid;
-      } else {
-        value *= 2;
-        lonMax = mid;
-      }
-    } else {
-      const mid = (latMin + latMax) / 2;
-      if (latitude >= mid) {
-        value = value * 2 + 1;
-        latMin = mid;
-      } else {
-        value *= 2;
-        latMax = mid;
-      }
-    }
-    evenBit = !evenBit;
-    if (++bits === 5) {
-      hash += BASE32[value];
-      bits = 0;
-      value = 0;
-    }
-  }
-  return hash;
-}
+export const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** Great-circle distance in meters (haversine). */
 export function distanceMeters(a: LatLng, b: LatLng): number {
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLon = toRad(b.longitude - a.longitude);
+  const dLat = toRadians(b.latitude - a.latitude);
+  const dLon = toRadians(b.longitude - a.longitude);
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLon / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-const wrapLon = (lon: number) => ((((lon + 180) % 360) + 360) % 360) - 180;
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
 /**
- * Every precision-4 geohash cell that overlaps a circle. Walks the cell grid over the circle's bounding box and
- * drops cells whose nearest point is outside the radius.
+ * Every geohash cell (at FEED_GEOHASH_PRECISION) that overlaps a circle: the cells covering the circle's bounding
+ * box, minus those whose nearest point is outside the radius.
  */
 export function geohashCellsInRadius(center: LatLng, radiusMeters: number): string[] {
   const dLat = radiusMeters / METERS_PER_DEGREE_LAT;
   // Widest longitude the circle reaches (slightly poleward of the center), not the width at the center.
-  const sinRatio = Math.sin(radiusMeters / EARTH_RADIUS_M) / Math.cos((center.latitude * Math.PI) / 180);
+  const sinRatio = Math.sin(radiusMeters / EARTH_RADIUS_M) / Math.cos(toRadians(center.latitude));
   const dLon = sinRatio >= 1 ? 180 : (Math.asin(sinRatio) * 180) / Math.PI;
+  const south = clamp(center.latitude - dLat, -90, 90);
+  const north = clamp(center.latitude + dLat, -90, 90);
+  const west = center.longitude - dLon;
+  const east = center.longitude + dLon;
 
-  // Snap the box to the cell grid so each step lands inside a distinct cell.
-  const latStart = Math.floor((clamp(center.latitude - dLat, -90, 90) + 90) / CELL_LAT_DEG) * CELL_LAT_DEG - 90;
-  const latEnd = clamp(center.latitude + dLat, -90, 90);
-  const lonStart = Math.floor((center.longitude - dLon + 180) / CELL_LON_DEG) * CELL_LON_DEG - 180;
-  const lonEnd = center.longitude + dLon;
+  // `bboxes` doesn't wrap around the antimeridian, so a box that crosses it is split in two.
+  const boxes: [number, number][] =
+    west < -180 ? [[west + 360, 180], [-180, east]] : east > 180 ? [[west, 180], [-180, east - 360]] : [[west, east]];
+  const cells = boxes.flatMap(([w, e]) => geohash.bboxes(south, w, north, e, FEED_GEOHASH_PRECISION));
 
-  const cells = new Set<string>();
-  for (let lat = latStart; lat < latEnd; lat += CELL_LAT_DEG) {
-    for (let lon = lonStart; lon < lonEnd; lon += CELL_LON_DEG) {
-      const nearest = {
-        latitude: clamp(center.latitude, lat, lat + CELL_LAT_DEG),
-        longitude: wrapLon(clamp(center.longitude, lon, lon + CELL_LON_DEG)),
-      };
-      if (distanceMeters(center, nearest) > radiusMeters) continue;
-      cells.add(
-        encodeGeohash({
-          latitude: clamp(lat + CELL_LAT_DEG / 2, -90, 90),
-          longitude: wrapLon(lon + CELL_LON_DEG / 2),
-        })
-      );
-    }
-  }
-  return [...cells];
+  return [...new Set(cells)].filter((cell) => {
+    const [minLat, minLon, maxLat, maxLon] = geohash.decode_bbox(cell);
+    // For a cell across the antimeridian, measure from the center's longitude shifted onto the cell's side.
+    let lon = center.longitude;
+    if (lon - maxLon > 180) lon -= 360;
+    else if (minLon - lon > 180) lon += 360;
+    const nearest = { latitude: clamp(center.latitude, minLat, maxLat), longitude: clamp(lon, minLon, maxLon) };
+    return distanceMeters(center, nearest) <= radiusMeters;
+  });
 }

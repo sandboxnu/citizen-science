@@ -12,13 +12,10 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EditButton } from '@/components/report/edit-button';
-import {
-  type EvidenceDetails,
-  formatCoordinates,
-  formatTime,
-} from '@/components/report/evidence-details-step';
-import { SEVERITY_LEVELS } from '@/components/report/severity-slider';
+import type { EvidenceDetails } from '@/components/report/evidence-details-step';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { formatCoordinates, formatTime } from '@/lib/format';
+import { severityLevel } from '@/lib/reports';
 
 export type ReviewEvidence = {
   value: string;
@@ -129,7 +126,7 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
   const { photos, location, observedAt, description, damageRating } = item.details;
   const [showAllPhotos, setShowAllPhotos] = useState(false);
   const hiddenCount = Math.max(photos.length - COLLAPSED_PHOTO_COUNT, 0);
-  const severity = damageRating ? SEVERITY_LEVELS[damageRating - 1] : undefined;
+  const severity = damageRating ? severityLevel(damageRating) : undefined;
   const trimmedDescription = description.trim();
 
   return (

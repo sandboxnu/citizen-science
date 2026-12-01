@@ -17,9 +17,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
 import { Spacing, UserLocationColors } from '@/constants/theme';
-import { fetchHazardZones, type HazardZone } from '@/lib/hazard-zones';
-import { searchPlaces, type PinnedPlace, type PlaceResult } from '@/lib/map-search';
-import { subscribeToNwsAlerts, type NwsAlert } from '@/lib/nws-alerts';
+import { searchPlaces } from '@/api/map-search';
+import { useHazardZones } from '@/hooks/use-hazard-zones';
+import { useNwsAlerts } from '@/hooks/use-nws-alerts';
+import type { PinnedPlace, PlaceResult } from '@/lib/map-search';
+import type { NwsAlert } from '@/lib/nws-alerts';
 import { DEFAULT_TIMEFRAME, isInTimeframe, type Timeframe } from '@/lib/timeframe';
 import { StartReport } from '@/components/start-report';
 import { ACTIVE_DURATION_MS, RecenterButton } from '@/components/recenter-button';
@@ -39,25 +41,11 @@ const PIN_WIDTH = 24;
 const PIN_HEIGHT = 32.27;
 
 export default function MapScreen() {
-  const [nwsAlerts, setNwsAlerts] = useState<NwsAlert[]>([]);
-  const [error, setError] = useState(false);
+  const { alerts: nwsAlerts, error } = useNwsAlerts();
+  const hazardZones = useHazardZones();
   const [selectedAlert, setSelectedAlert] = useState<NwsAlert | null>(null);
   const [overlayFilters, setOverlayFilters] = useState<MapOverlayFilters>(DEFAULT_MAP_OVERLAY_FILTERS);
   const [overlaySheetOpen, setOverlaySheetOpen] = useState(false);
-  const [hazardZones, setHazardZones] = useState<HazardZone[]>([]);
-
-  useEffect(() => {
-    let isMounted = true;
-    fetchHazardZones()
-      .then((zones) => {
-        if (isMounted) setHazardZones(zones);
-      })
-      .catch(() => {});
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
   const [timeframe, setTimeframe] = useState<Timeframe>(DEFAULT_TIMEFRAME);
   const [timeframePopupOpen, setTimeframePopupOpen] = useState(false);
   const mapRef = useRef<MapView>(null);
@@ -98,18 +86,6 @@ export default function MapScreen() {
     setPlaceSearch(null);
     setSearchAttempt((attempt) => attempt + 1);
   };
-
-  useEffect(
-    () =>
-      subscribeToNwsAlerts(
-        (alerts) => {
-          setNwsAlerts(alerts);
-          setError(false);
-        },
-        () => setError(true)
-      ),
-    []
-  );
 
   const closeSearch = () => {
     Keyboard.dismiss();

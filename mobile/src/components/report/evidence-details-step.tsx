@@ -26,7 +26,9 @@ import { type PhotoSource, PhotoSourceSheet } from '@/components/report/photo-so
 import { PreviousUploadsSheet } from '@/components/report/previous-uploads-sheet';
 import { SeveritySlider } from '@/components/report/severity-slider';
 import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { formatCoordinates, formatTime } from '@/lib/format';
 import { type Coordinates, getPhotoCoordinates, getPhotoTakenAt } from '@/lib/photo-metadata';
+import type { ValueSource } from '@/lib/reports';
 
 export type ReportPhoto = Coordinates & {
   uri: string;
@@ -35,9 +37,6 @@ export type ReportPhoto = Coordinates & {
   takenAt: Date | null;
 };
 
-/** Where a location or time value came from, shown as a tag next to its label. */
-export type ValueSource = 'photo' | 'current' | 'edited';
-
 export type EvidenceDetails = {
   photos: ReportPhoto[];
   location: Coordinates | null;
@@ -45,7 +44,7 @@ export type EvidenceDetails = {
   observedAt: Date | null;
   observedAtSource: ValueSource;
   description: string;
-  damageRating?: number; // 1-5, or undefined if the user didn't pick one
+  damageRating?: number; // 1-5
 };
 
 // The location and time a photo supplies: its own GPS and capture time, or the device's location and the current
@@ -478,15 +477,6 @@ async function getCurrentCoordinates(): Promise<Coordinates | null> {
     return null;
   }
 }
-
-export const formatCoordinates = ({ latitude, longitude }: Coordinates) => `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
-
-// e.g. "Nov. 12, 05:43 PM" (May is already short, so it gets no period).
-export const formatTime = (date: Date) => {
-  const month = date.toLocaleDateString('en-US', { month: 'short' });
-  const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-  return `${month}${month === 'May' ? '' : '.'} ${date.getDate()}, ${time}`;
-};
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: ReportColors.background },

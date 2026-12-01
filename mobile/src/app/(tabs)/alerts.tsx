@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlertItem } from '@/components/alert-item';
+import { AlertItem } from '@/components/alerts/alert-item';
 import { ThemedView } from '@/components/themed-view';
 import { AlertItemColors, FontFamily, Spacing } from '@/constants/theme';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
+import { useNow } from '@/hooks/use-now';
+import { useNwsAlerts } from '@/hooks/use-nws-alerts';
 import { getLocationAlerts } from '@/lib/location-alerts';
-import { subscribeToNwsAlerts, type NwsAlert } from '@/lib/nws-alerts';
 
 const CLOCK_TICK_MS = 60 * 1000;
 
@@ -31,18 +32,8 @@ const activeFloodingAlerts = [
 ] as const;
 
 export default function AlertsScreen() {
-  const [nwsAlerts, setNwsAlerts] = useState<NwsAlert[]>([]);
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(
-    () => subscribeToNwsAlerts(setNwsAlerts, () => {}, { includeInactive: true }),
-    []
-  );
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
+  const { alerts: nwsAlerts } = useNwsAlerts({ includeInactive: true });
+  const now = useNow(CLOCK_TICK_MS);
 
   const alerts = useMemo(
     () => [
