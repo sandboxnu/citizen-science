@@ -32,7 +32,7 @@
    ```bash
    npm run setup
    ```
-   This installs the packages (repo root, `mobile/` and `firebase/functions/`), picks an iOS simulator you already have, and builds the app's dev client on your Mac. The build takes about 10 minutes the first time. If you have no usable simulator, it asks whether to download one (~8 GB); see [Which iOS version](#which-ios-version) below.
+   This installs the packages and builds the app on your Mac (about 10 minutes the first time).
 
 ### Every time
 
@@ -40,22 +40,17 @@
 npm run dev
 ```
 
-This starts everything and stops it all on `Ctrl+C`:
-- **Firebase emulators**: a local, isolated Firestore, Auth, Storage and Functions, seeded with mock flood alerts. The app talks to these, not the real project. Browse the data and logs at http://127.0.0.1:4000.
-- **iOS Simulator**: boots an iPhone simulator on the newest iOS version you have that works (see [Which iOS version](#which-ios-version)).
-- **Expo**: starts the dev server and opens the app on the simulator.
-
-It starts in seconds and never builds anything; if the dev client is missing, it tells you to run `npm run setup`. It only asks to download a simulator (iOS 26.1, ~8 GB) if you don't have one that works. If you say no but have an older one (iOS 16.4 to 17) to fall back on, it remembers that until your installed simulators change; with nothing to fall back on, it asks every time.
+This starts the Firebase emulators, an iPhone simulator and Expo, then opens the app. `Ctrl+C` stops it all. The app uses the local emulators, not the real Firebase project; browse their data at http://127.0.0.1:4000.
 
 Good to know:
-- <a id="which-ios-version"></a>**Which iOS version:** iOS 18 to 26.4, or 27 and later. iOS 26.5 to 26.x is skipped: on those, Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)), so nothing loads. If none of yours work, you're offered iOS 26.1. `npm run setup` always asks again, even if you said no before.
-- **After a native dependency is added** (for example `react-native-maps`), rebuild the dev client, or screens that use it will crash:
+- **After a native dependency is added** (for example `react-native-maps`), rebuild the app:
   ```bash
   npm run setup -- --rebuild
   ```
-- **No Simulator window?** The simulator may already be running in the background. Xcode 27 replaced the Simulator app with **Device Hub**, so open Device Hub (or Claude Code's simulator panel) to see the screen.
-- **Slow first request after idling:** after about a minute without Firestore activity, the next request can hang for ~90 seconds while the iOS SDK reconnects to the emulator. It's fast again afterwards. This is the emulator connection, not app code.
-- **Physical iPhone:** install a dev client from EAS instead. Run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, open the latest build's page on your phone (or scan its QR code) and tap Install. Then open it and pick the running server. If every build has expired, publish a new one with `eas build --profile development --platform ios`.
+- **iOS version:** use iOS 18 to 26.4, or 27+. On 26.5 to 26.x the app can't reach the Firestore emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)). If you have none that work, setup offers to download iOS 26.1.
+- **No Simulator window?** On Xcode 27+ it's called **Device Hub**. The simulator may already be running in the background.
+- **Slow request after idling:** after about a minute idle, the next Firestore request can hang for ~90 seconds. It's the emulator connection, not app code.
+- **Physical iPhone:** run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, and install the latest build from its page on your phone. If every build has expired, make one with `eas build --profile development --platform ios`.
 
 ### Test data
 
