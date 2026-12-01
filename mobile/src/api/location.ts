@@ -15,7 +15,6 @@ export async function getPlaceName(point: LatLng): Promise<string | undefined> {
   }
 }
 
-// Same spot as the map's mock location when location permission is denied.
 const FALLBACK_CENTER: LatLng = MOCK_USER_LOCATION;
 
 export async function getFeedCenter(): Promise<LatLng> {

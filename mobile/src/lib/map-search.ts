@@ -31,7 +31,6 @@ export const PLACE_ZOOM_DELTA: Record<PlaceKind, number> = {
   country: 30,
 };
 
-// Great-circle distance in km.
 export const distanceKm = (a: LatLng, b: LatLng) => distanceMeters(a, b) / 1000;
 
 // iOS reverse geocoding gives US states as postal codes ("MA"); this lets "Massachusetts" match.
