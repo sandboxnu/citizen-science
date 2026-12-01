@@ -105,7 +105,6 @@ export default function ReportScreen() {
   // null while choosing evidence; otherwise the index into `selectedEvidence` being filled in.
   const [detailsIndex, setDetailsIndex] = useState<number | null>(null);
   const [details, setDetails] = useState<Record<string, EvidenceDetails>>({});
-  // After the last evidence step, the user reviews everything before submitting.
   const [reviewing, setReviewing] = useState(false);
   // Evidence being changed from the review screen. Edits go to `draft` until saved, so Cancel discards them.
   // `token` is unique per editor instance, so a callback still in flight from a closed editor (e.g. a slow photo

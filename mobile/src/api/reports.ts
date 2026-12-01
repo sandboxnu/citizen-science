@@ -62,7 +62,7 @@ export async function submitPostDisasterReport(
       ...(placeName && { placeName }),
       disasterType: input.disasterType,
       createdAt: serverTimestamp(),
-      // Feed radius queries match on this cell. Multi-concern reports are placed at their first concern.
+      // Multi-concern reports are placed at their first concern.
       geohash4: encodeGeohash(first),
       concerns,
     });

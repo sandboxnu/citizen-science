@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { fetchHazardZones } from '@/api/hazard-zones';
 import type { HazardZone } from '@/lib/hazard-zones';
 
-/** Hazard zones, loaded once. Empty until they load, or if loading fails. */
+/** Empty until the zones load, or if loading fails. */
 export function useHazardZones(): HazardZone[] {
   const [zones, setZones] = useState<HazardZone[]>([]);
 

@@ -20,7 +20,7 @@ export type NwsAlert = {
 
 export type NwsAlertDoc = Omit<NwsAlert, 'id' | 'polygons'> & { geometry?: string | null };
 
-/** Polygons from a GeoJSON geometry string, or none if it's missing or malformed. */
+/** None if the geometry is missing or malformed. */
 export function parsePolygons(geometry: string | null | undefined): HazardPolygon[] {
   if (!geometry) return [];
   try {

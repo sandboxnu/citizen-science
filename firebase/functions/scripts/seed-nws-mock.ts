@@ -11,14 +11,8 @@ admin.initializeApp({ projectId: "citizen-science-platform-dev" });
 
 const db = admin.firestore();
 
-// Seeds mock NWS flood alerts near the Map tab's default location into
-// nws_alerts, in the same shape pollNWSAlerts writes. NC often has no active
-// flood alerts, so this is what the map and alert popup are built against.
-// data/mock-nws-alerts.json is an api.weather.gov/alerts/active response, so
-// real alerts can be pasted in. It covers the variety the poller sees: Flood
-// Warning / Flash Flood Warning / Flood Watch, Alert / Update / Cancel
-// messages, Extreme (Flash Flood Emergency) to Minor severity, watches with
-// and without a shape, and alerts missing `ends` or `instruction`.
+// Mock NWS flood alerts, in the shape pollNWSAlerts writes. NC often has no active flood alerts.
+// data/mock-nws-alerts.json is an api.weather.gov/alerts/active response, so real alerts can be pasted in.
 
 type NWSFeature = {
   geometry: unknown | null;
@@ -52,7 +46,6 @@ async function seed() {
 
   const alerts = features.map(({ geometry, properties }) => ({ geometry, properties: shiftToNow(properties) }));
 
-  // Clear the old mock alerts first so alerts removed from the file don't linger.
   await db.recursiveDelete(db.collection("nws_alerts"));
 
   // A batch holds at most 500 writes.
