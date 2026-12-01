@@ -14,17 +14,16 @@ import { useColorScheme } from 'react-native';
 import '@/api/firebase';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { AuthProvider } from '@/context/auth-context';
+import { useStorybookToggle } from '@/hooks/use-storybook-toggle';
 
+// Release builds bundle an empty module here (see metro.config.js).
 import StorybookUI from '../../.rnstorybook';
-
-// `npm run storybook` sets this; the app then opens into Storybook instead of its screens. Without it, Metro
-// leaves Storybook out of the bundle (see metro.config.js).
-const STORYBOOK_ENABLED = process.env.EXPO_PUBLIC_STORYBOOK_ENABLED === 'true';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const showStorybook = useStorybookToggle();
   const [fontsLoaded] = useFonts({
     Figtree_400Regular,
     Figtree_400Regular_Italic,
@@ -35,15 +34,15 @@ export default function RootLayout() {
 
   useEffect(() => {
     // AnimatedSplashOverlay hides the splash screen in the app; Storybook doesn't render it.
-    if (STORYBOOK_ENABLED && fontsLoaded) SplashScreen.hideAsync();
-  }, [fontsLoaded]);
+    if (showStorybook && fontsLoaded) SplashScreen.hideAsync();
+  }, [showStorybook, fontsLoaded]);
 
   // The native splash screen stays up until the fonts are ready.
   if (!fontsLoaded) {
     return null;
   }
 
-  if (STORYBOOK_ENABLED) {
+  if (showStorybook) {
     return <StorybookUI />;
   }
 

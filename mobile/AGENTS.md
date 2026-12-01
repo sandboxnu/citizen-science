@@ -51,11 +51,11 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
   ```
   `BottomSheet` works the same way: content as children, and `<BottomSheetHeader>` for a title area that also drags
   the sheet. `Card` is only the bordered container; each use lays out its own content.
-- **Storybook:** every `ui/` component has a `*.stories.tsx` next to it. `npm run storybook` (from the repo root or
-  `mobile/`) starts Metro with `EXPO_PUBLIC_STORYBOOK_ENABLED=true`, and the app on the simulator opens into
-  Storybook instead of its screens. Tap the menu at the bottom to pick a story. Run `npm run dev` to get the app
-  back. Without the flag, Metro leaves Storybook out of the bundle. Add or update a story when you add or change a
-  `ui/` component.
+- **Storybook:** every `ui/` component has a `*.stories.tsx` next to it. Dev builds include Storybook: open the dev
+  menu (the floating gear, or Cmd+D) and pick "Toggle Storybook" to switch between it and the app. Switching back
+  restarts the app's screens, so you land on the first screen again. `npm run storybook` (from the repo root or
+  `mobile/`) does the same as `npm run dev` but opens into Storybook. Tap the menu at the bottom to pick a story.
+  Release builds leave Storybook out. Add or update a story when you add or change a `ui/` component.
 - **Accessibility primitives come from `@rn-primitives`** (`Dialog` uses `alert-dialog`, `TextField` uses `label`).
   Use them when adding interactive components so roles, screen-reader escape and the Android back button work.
 - **Figma vs. code:** the library is the
