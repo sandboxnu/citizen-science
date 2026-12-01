@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Gets the iOS Simulator ready for the app:
-#   1. picks the newest installed iOS runtime that works: 18 to 26.4, or 27+ (see pick-ios-runtime.js). Only if
-#      there's none does it offer to download iOS 26.1 (~8 GB). It never uses 26.5 to 26.x, which can't reach the
-#      Firestore emulator
-#   2. creates and boots an iPhone simulator on it
+#   1. uses an iPhone simulator that's already running if it's on a compatible iOS version (18 to 26.4, or 27+).
+#      Otherwise it picks the newest installed iOS runtime that works (see pick-ios-runtime.js), and only if there's
+#      none does it offer to download iOS 26.1 (~8 GB). It never uses 26.5 to 26.x, which can't reach the Firestore
+#      emulator
+#   2. if it didn't find a running one, creates and boots an iPhone simulator on that runtime
 #   3. installs the dev client on it
 #
 # `npm run dev` runs this without flags: it never builds, and says to run `npm run setup` if the dev client is
@@ -43,51 +44,59 @@ download_ios_26_1() {
 }
 pick_runtime() { xcrun simctl list runtimes -j | node "$MOBILE_DIR/scripts/pick-ios-runtime.js"; }
 
-picked="$(pick_runtime)"
-read -r _ picked_version picked_status _ <<<"$picked"
-picked_status="${picked_status:-none}"
+# Reuse a compatible iPhone simulator that is already running, instead of booting another one.
+booted="$(xcrun simctl list -j | node "$MOBILE_DIR/scripts/pick-ios-runtime.js" --booted)"
+if [[ -n "$booted" ]]; then
+  read -r udid RUNTIME_VERSION SIM_NAME <<<"$booted"
+  [[ "$SIM_NAME" == *"(iOS $RUNTIME_VERSION)"* ]] || SIM_NAME="$SIM_NAME (iOS $RUNTIME_VERSION)"
+  echo "==> Using the simulator that's already running: $SIM_NAME"
+else
+  picked="$(pick_runtime)"
+  read -r _ picked_version picked_status _ <<<"$picked"
+  picked_status="${picked_status:-none}"
 
-# A "no" to the download is remembered until the installed simulators change, so `npm run dev` doesn't ask every
-# time. `npm run setup` always asks.
-DECLINED_FILE="$MOBILE_DIR/.expo/declined-ios-download"
-installed_versions="$(xcrun simctl list runtimes | grep -oE '^iOS [0-9.]+' | tr '\n' ' ' || true)"
-if [[ "$picked_status" != ok ]] &&
-  { [[ "$setup" == yes || ! -f "$DECLINED_FILE" ]] || [[ "$(cat "$DECLINED_FILE")" != "$installed_versions" ]]; }; then
-  case "$picked_status" in
-    none)
-      echo "==> No iOS simulator that works with the app is installed. (On iOS 26.5 to 26.x the app can't reach the"
-      echo "    local Firestore emulator, so nothing would load.)"
-      ;;
-    too-old) echo "==> Your newest usable iOS simulator is iOS $picked_version; the team supports iOS 18+." ;;
-  esac
-  if [[ -t 0 ]]; then
-    read -r -p "    Download the iOS 26.1 simulator (~8 GB)? [Y/n] " answer
-  else
-    # No one to ask (CI, scripts): only download when there's nothing to use.
-    answer="$([[ "$picked_status" == none ]] && echo y || echo n)"
+  # A "no" to the download is remembered until the installed simulators change, so `npm run dev` doesn't ask every
+  # time. `npm run setup` always asks.
+  DECLINED_FILE="$MOBILE_DIR/.expo/declined-ios-download"
+  installed_versions="$(xcrun simctl list runtimes | grep -oE '^iOS [0-9.]+' | tr '\n' ' ' || true)"
+  if [[ "$picked_status" != ok ]] &&
+    { [[ "$setup" == yes || ! -f "$DECLINED_FILE" ]] || [[ "$(cat "$DECLINED_FILE")" != "$installed_versions" ]]; }; then
+    case "$picked_status" in
+      none)
+        echo "==> No iOS simulator that works with the app is installed. (On iOS 26.5 to 26.x the app can't reach the"
+        echo "    local Firestore emulator, so nothing would load.)"
+        ;;
+      too-old) echo "==> Your newest usable iOS simulator is iOS $picked_version; the team supports iOS 18+." ;;
+    esac
+    if [[ -t 0 ]]; then
+      read -r -p "    Download the iOS 26.1 simulator (~8 GB)? [Y/n] " answer
+    else
+      # No one to ask (CI, scripts): only download when there's nothing to use.
+      answer="$([[ "$picked_status" == none ]] && echo y || echo n)"
+    fi
+    if [[ "${answer:-y}" =~ ^[Yy] ]]; then
+      download_ios_26_1
+      picked="$(pick_runtime)"
+    elif [[ -n "$picked" ]]; then
+      mkdir -p "$(dirname "$DECLINED_FILE")"
+      printf '%s' "$installed_versions" > "$DECLINED_FILE"
+    fi
   fi
-  if [[ "${answer:-y}" =~ ^[Yy] ]]; then
-    download_ios_26_1
-    picked="$(pick_runtime)"
-  elif [[ -n "$picked" ]]; then
-    mkdir -p "$(dirname "$DECLINED_FILE")"
-    printf '%s' "$installed_versions" > "$DECLINED_FILE"
+  if [[ -z "$picked" ]]; then
+    echo "No iOS simulator that works with the app is installed. Run this again and say yes to the download, or" >&2
+    echo "install iOS 18 to 26.4, or 27+, in Xcode > Settings > Components." >&2
+    exit 1
   fi
-fi
-if [[ -z "$picked" ]]; then
-  echo "No iOS simulator that works with the app is installed. Run this again and say yes to the download, or" >&2
-  echo "install iOS 18 to 26.4, or 27+, in Xcode > Settings > Components." >&2
-  exit 1
-fi
-read -r RUNTIME RUNTIME_VERSION _ DEVICE_TYPE DEVICE_NAME <<<"$picked"
-SIM_NAME="$DEVICE_NAME (iOS $RUNTIME_VERSION)"
+  read -r RUNTIME RUNTIME_VERSION _ DEVICE_TYPE DEVICE_NAME <<<"$picked"
+  SIM_NAME="$DEVICE_NAME (iOS $RUNTIME_VERSION)"
 
-echo "==> Using iOS $RUNTIME_VERSION"
+  echo "==> Using iOS $RUNTIME_VERSION"
 
-udid="$(xcrun simctl list devices available | grep -F "$SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
-if [[ -z "$udid" ]]; then
-  echo "==> Creating simulator: $SIM_NAME"
-  udid="$(xcrun simctl create "$SIM_NAME" "$DEVICE_TYPE" "$RUNTIME")"
+  udid="$(xcrun simctl list devices available | grep -F "$SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
+  if [[ -z "$udid" ]]; then
+    echo "==> Creating simulator: $SIM_NAME"
+    udid="$(xcrun simctl create "$SIM_NAME" "$DEVICE_TYPE" "$RUNTIME")"
+  fi
 fi
 
 # Commands that target the "booted" simulator (like `simctl openurl booted`) need this to be the only one.

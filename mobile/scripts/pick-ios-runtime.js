@@ -5,7 +5,10 @@
 //   too-old  iOS 16.4 to 17.x: the app runs (16.4 is its minimum), but the team supports 18+
 // It picks the newest "ok" runtime, else the newest "too-old" one. Below 16.4 the app can't install, and on 26.5 to
 // 26.x it can't reach the local Firestore emulator (firebase-ios-sdk#16406), so nothing loads; those are never used.
-const { runtimes } = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+//
+// With --booted, it reads `xcrun simctl list -j` instead and prints "<udid> <version> <device name>" for a booted
+// iPhone simulator on an "ok" runtime (the newest, if several are booted), or nothing if there isn't one.
+const { runtimes, devices } = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 
 const parts = (version) => version.split('.').map(Number);
 const compareVersions = (a, b) => {
@@ -26,6 +29,19 @@ const ios = runtimes
       (compareVersions(r.version, '26.5') < 0 || compareVersions(r.version, '27') >= 0)
   )
   .sort((a, b) => compareVersions(a.version, b.version));
+
+if (process.argv.includes('--booted')) {
+  const booted = ios
+    .filter((r) => status(r) === 'ok')
+    .flatMap((r) =>
+      (devices[r.identifier] ?? [])
+        .filter((d) => d.state === 'Booted' && d.isAvailable && /\.iPhone-/.test(d.deviceTypeIdentifier))
+        .map((d) => ({ ...d, version: r.version }))
+    )
+    .at(-1);
+  if (booted) console.log(booted.udid, booted.version, booted.name);
+  process.exit(0);
+}
 const runtime = ['ok', 'too-old']
   .map((wanted) => ios.filter((r) => status(r) === wanted).at(-1))
   .find(Boolean);
