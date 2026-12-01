@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { fn } from 'storybook/test';
 
-import { EditButton } from './edit-button';
+import { EditButton } from '@/components/ui/edit-button';
 
 const meta = {
   title: 'UI/EditButton',

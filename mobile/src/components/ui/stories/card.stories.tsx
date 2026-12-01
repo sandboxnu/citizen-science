@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 
 import { Palette, Type } from '@/constants/theme';
 
-import { Card } from './card';
+import { Card } from '@/components/ui/card';
 
 const meta = {
   title: 'UI/Card',

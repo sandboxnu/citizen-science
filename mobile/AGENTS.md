@@ -12,7 +12,7 @@ code consistent with them.
 | Folder | What belongs there | What doesn't |
 |---|---|---|
 | `app/` | Screens (Expo Router routes). A screen file holds only the screen. | Helper components, data fetching |
-| `components/ui/` | The design system: generic UI matching the Figma library | Anything that knows about floods, reports or users |
+| `components/ui/` | The design system: generic UI matching the Figma library. Its Storybook stories are in `components/ui/stories/` | Anything that knows about floods, reports or users |
 | `components/<feature>/` | Components for one part of the app (`feed/`, `report/`, `profile/`, `auth/`) | Generic UI that other features could reuse (move it to `ui/`) |
 | `hooks/` | React hooks, one per file (`use-feed.ts`) | Hooks defined inside components or `lib/` |
 | `api/` | Everything with side effects: Firebase reads and writes, network, device services (location, geocoding, place search) | Pure logic |
@@ -51,7 +51,7 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
   ```
   `BottomSheet` works the same way: content as children, and `<BottomSheetHeader>` for a title area that also drags
   the sheet. `Card` is only the bordered container; each use lays out its own content.
-- **Storybook:** every `ui/` component has a `*.stories.tsx` next to it. Dev builds include Storybook: open the dev
+- **Storybook:** every `ui/` component has a story in `ui/stories/` (`ui/button.tsx` → `ui/stories/button.stories.tsx`). Dev builds include Storybook: open the dev
   menu (the floating gear, or Cmd+D) and pick "Toggle Storybook" to switch between it and the app. Switching back
   restarts the app's screens, so you land on the first screen again. `npm run storybook` (from the repo root or
   `mobile/`) does the same as `npm run dev` but opens into Storybook. Tap the menu at the bottom to pick a story.

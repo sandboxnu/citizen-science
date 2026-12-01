@@ -4,7 +4,7 @@ import { fn } from 'storybook/test';
 
 import { Palette, Spacing } from '@/constants/theme';
 
-import { FilterChip } from './filter-chip';
+import { FilterChip } from '@/components/ui/filter-chip';
 
 const meta = {
   title: 'UI/FilterChip',

@@ -84,7 +84,7 @@ Rerunning `seed:reports` replaces all reports. For a full reset, restart `npm ru
 
 ### Storybook
 
-The design system's components (`mobile/src/components/ui/`) each have stories, and Storybook runs inside the app, so they render with the real native components. While `npm run dev` is running, open the dev menu (tap the floating gear, or press `Cmd+D`) and choose **Toggle Storybook**. Choose it again to go back to the app; you land on the first screen again but stay signed in. In Storybook, tap the menu at the bottom to pick a story.
+The design system's components (`mobile/src/components/ui/`) each have stories in `mobile/src/components/ui/stories/`, and Storybook runs inside the app, so they render with the real native components. While `npm run dev` is running, open the dev menu (tap the floating gear, or press `Cmd+D`) and choose **Toggle Storybook**. Choose it again to go back to the app; you land on the first screen again but stay signed in. In Storybook, tap the menu at the bottom to pick a story.
 
 To open straight into Storybook, run `npm run storybook` instead. It starts only Expo and the simulator, without the Firebase emulators, which Storybook doesn't need. Release builds leave Storybook out.
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 
-import { TextField } from './text-field';
+import { TextField } from '@/components/ui/text-field';
 
 const meta = {
   title: 'UI/TextField',

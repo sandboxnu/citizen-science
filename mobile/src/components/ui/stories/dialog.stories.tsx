@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from './button';
-import { Dialog, DialogActions, DialogBody, DialogCancel, DialogClose, DialogDescription, DialogTitle } from './dialog';
-import { TextField } from './text-field';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogActions, DialogBody, DialogCancel, DialogClose, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { TextField } from '@/components/ui/text-field';
 
 const meta = {
   title: 'UI/Dialog',

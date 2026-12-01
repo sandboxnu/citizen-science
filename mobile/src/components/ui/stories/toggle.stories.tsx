@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
-import { Toggle } from './toggle';
+import { Toggle } from '@/components/ui/toggle';
 
 const meta = {
   title: 'UI/Toggle',

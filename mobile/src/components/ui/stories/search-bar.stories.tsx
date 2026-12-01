@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
-import { SearchBar } from './search-bar';
+import { SearchBar } from '@/components/ui/search-bar';
 
 const meta = {
   title: 'UI/SearchBar',

@@ -4,8 +4,8 @@ import { Text, View } from 'react-native';
 
 import { Palette, Spacing, Type } from '@/constants/theme';
 
-import { BottomSheet, BottomSheetHeader } from './bottom-sheet';
-import { Button } from './button';
+import { BottomSheet, BottomSheetHeader } from '@/components/ui/bottom-sheet';
+import { Button } from '@/components/ui/button';
 
 const meta = {
   title: 'UI/BottomSheet',
