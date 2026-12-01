@@ -51,6 +51,9 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
   ```
   `BottomSheet` works the same way: content as children, and `<BottomSheetHeader>` for a title area that also drags
   the sheet. `Card` is only the bordered container; each use lays out its own content.
+- **Storybook:** every `ui/` component has a `*.stories.tsx` next to it. Run `npm run storybook` in `mobile/` (Node 20+)
+  to browse them at http://localhost:6006. It renders through react-native-web, so check native-only details
+  (SF Symbols, gestures, keyboard) in the simulator. Add or update a story when you add or change a `ui/` component.
 - **Accessibility primitives come from `@rn-primitives`** (`Dialog` uses `alert-dialog`, `TextField` uses `label`).
   Use them when adding interactive components so roles, screen-reader escape and the Android back button work.
 - **Figma vs. code:** the library is the

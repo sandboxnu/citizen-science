@@ -1,6 +1,7 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
+const storybook = require('eslint-plugin-storybook');
 
 const SPACING_PROPS = '/^((padding|margin)(Top|Bottom|Left|Right|Horizontal|Vertical|Start|End)?|gap|rowGap|columnGap)$/';
 const SPACING_MESSAGE =
@@ -8,8 +9,9 @@ const SPACING_MESSAGE =
 
 module.exports = defineConfig([
   expoConfig,
+  storybook.configs['flat/recommended'],
   {
-    ignores: ['dist/*'],
+    ignores: ['dist/*', 'storybook-static/*'],
   },
   {
     files: ['src/**/*.{ts,tsx}'],
