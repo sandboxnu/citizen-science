@@ -1,7 +1,6 @@
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
-import {NWSFeature, NWSFeatureSchema, NWSResponseSchema} from "./nwsAlerts";
 
 const NWS_ALERTS_URL =
   "https://api.weather.gov/alerts/active?area=NC&event=" +
@@ -12,6 +11,11 @@ const USER_AGENT =
   "https://github.com/sandboxnu/citizen-science)";
 
 const BATCH_LIMIT = 500;
+
+interface NWSFeature {
+  geometry: unknown | null;
+  properties: Record<string, unknown> & {id?: string};
+}
 
 // // TODO: move to packages/types when mobile app is set up
 // interface HazardZone {
@@ -39,26 +43,19 @@ export const pollNWSAlerts = onSchedule("every 5 minutes", async () => {
     );
   }
 
-  const {features} = NWSResponseSchema.parse(await response.json());
+  const features: NWSFeature[] = (await response.json())?.features ?? [];
 
-  const alerts: NWSFeature[] = [];
-  for (const feature of features) {
-    const parsed = NWSFeatureSchema.safeParse(feature);
-    if (parsed.success) {
-      alerts.push(parsed.data);
-    } else {
-      logger.warn("Skipping malformed NWS alert", {
-        feature,
-        issues: parsed.error.issues,
-      });
-    }
-  }
+  const alerts = features.filter((feature) => {
+    if (feature?.properties?.id) return true;
+    logger.warn("Skipping NWS alert with no properties.id", {feature});
+    return false;
+  });
 
   for (let i = 0; i < alerts.length; i += BATCH_LIMIT) {
     const batch = db.batch();
 
     for (const {geometry, properties} of alerts.slice(i, i + BATCH_LIMIT)) {
-      batch.set(db.collection("nws_alerts").doc(properties.id), {
+      batch.set(db.collection("nws_alerts").doc(properties.id as string), {
         ...properties,
         geometry: geometry ? JSON.stringify(geometry) : null,
         ingestedAt: admin.firestore.FieldValue.serverTimestamp(),

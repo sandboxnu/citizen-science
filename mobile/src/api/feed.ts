@@ -8,11 +8,10 @@ import {
   where,
   type QueryDocumentSnapshot,
 } from '@react-native-firebase/firestore';
-import { z } from 'zod';
 
 import { firestore } from '@/api/firebase';
 import { METERS_PER_MILE, distanceMeters, geohashCellsInRadius, type LatLng } from '@/lib/geo';
-import { ReportDocSchema, TimestampSchema, toFeedPost, type FeedPost } from '@/lib/feed';
+import { toFeedPost, type FeedPost, type ReportDoc } from '@/lib/feed';
 
 export const FEED_PAGE_SIZE = 10;
 export const FEED_RADIUS_MILES = 50;
@@ -23,10 +22,8 @@ const MAX_IN_VALUES = 30;
 // fetching until a page has enough posts, but cap round trips so a sparse area can't loop for long.
 const MAX_FETCHES_PER_PAGE = 3;
 
-const createdAtMillis = (snapshot: QueryDocumentSnapshot) => {
-  const createdAt = TimestampSchema.safeParse(snapshot.get('createdAt'));
-  return createdAt.success ? createdAt.data.toMillis() : Number.MAX_SAFE_INTEGER;
-};
+const createdAtMillis = (snapshot: QueryDocumentSnapshot) =>
+  (snapshot.data() as ReportDoc).createdAt?.toMillis() ?? Number.MAX_SAFE_INTEGER;
 
 /**
  * Pagination state for a radius query. The radius is covered by geohash cells split into chunks of <= 30 (one
@@ -94,12 +91,7 @@ async function fetchRounds(cursor: FeedCursor): Promise<FeedPost[]> {
     }
 
     for (const { doc: snapshot } of page) {
-      const report = ReportDocSchema.safeParse(snapshot.data());
-      if (!report.success) {
-        console.warn(`Skipping malformed report ${snapshot.id}`, z.prettifyError(report.error));
-        continue;
-      }
-      const post = toFeedPost(snapshot.id, report.data);
+      const post = toFeedPost(snapshot.id, snapshot.data() as ReportDoc);
       if (post.slides.length === 0 || !post.location) continue;
       if (distanceMeters(cursor.center, post.location) > FEED_RADIUS_METERS) continue;
       posts.push(post);

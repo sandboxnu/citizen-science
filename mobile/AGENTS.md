@@ -70,11 +70,6 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
 
 ## Data conventions
 
-- **Check data at the edges with Zod.** Anything the type system can't vouch for goes through a schema: Firestore
-  documents, API responses, `JSON.parse` results, form input, and the payload before a write. Schemas live in `lib/`
-  next to the code that uses them, and types come from them (`type ReportDoc = z.infer<typeof ReportDocSchema>`)
-  rather than being written twice. Reads use `safeParse` and skip what doesn't match; writes use `parse`. Don't cast
-  with `as`.
 - **Store stable keys, display labels in code.** `ConcernType` values are snake_case keys (`standing_water`); their
   text lives in one map, `CONCERN_LABELS`, so wording can change without migrating data. Free text the user typed
   (custom "Other" evidence) is stored as typed.

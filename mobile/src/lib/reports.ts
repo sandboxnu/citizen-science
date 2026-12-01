@@ -1,31 +1,19 @@
-import { z } from "zod";
-
-export const DisasterTypeSchema = z.enum(["flooding", "earthquake", "forest_fire"]);
-export type DisasterType = z.infer<typeof DisasterTypeSchema>;
+export type DisasterType = "flooding" | "earthquake" | "forest_fire";
 
 /** Where a location or time came from: the photo's metadata, the device at upload, or the user. */
-export const ValueSourceSchema = z.enum(["photo", "current", "edited"]);
-export type ValueSource = z.infer<typeof ValueSourceSchema>;
+export type ValueSource = "photo" | "current" | "edited";
 
-const LatitudeSchema = z.number().min(-90).max(90);
-const LongitudeSchema = z.number().min(-180).max(180);
-
-// A photo already uploaded to Storage, with where it was taken.
-const UploadedPhotoSchema = z.object({ url: z.url(), latitude: LatitudeSchema, longitude: LongitudeSchema });
-
-// Limits match firebase/firestore.rules.
-export const SubmitDuringDisasterReportInputSchema = z.object({
-  userId: z.string().min(1),
-  disasterType: DisasterTypeSchema,
-  latitude: LatitudeSchema,
-  longitude: LongitudeSchema,
-  locationSource: ValueSourceSchema,
-  observedAt: z.iso.datetime(),
-  observedAtSource: ValueSourceSchema,
-  photoUrls: z.array(UploadedPhotoSchema).max(20),
-  description: z.string().max(2000).optional(),
-});
-export type SubmitDuringDisasterReportInput = z.infer<typeof SubmitDuringDisasterReportInputSchema>;
+export type SubmitDuringDisasterReportInput = {
+  userId: string;
+  disasterType: DisasterType; // defaults to "flooding" in the UI, required here
+  latitude: number;
+  longitude: number;
+  locationSource: ValueSource;
+  observedAt: string; // auto-captured, user-editable in the UI
+  observedAtSource: ValueSource;
+  photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
+  description?: string;
+};
 
 /** Evidence types the app offers. The values are what's stored in Firestore, so don't change them. */
 export enum ConcernType {
@@ -49,9 +37,6 @@ export const SEVERITY_LEVELS = [
   { label: "Critical", description: "Severe damage. Immediate danger or risk to life." },
 ] as const;
 
-/** A whole number from 1 (Low) to 5 (Critical), one per entry in SEVERITY_LEVELS. */
-export const DamageRatingSchema = z.number().int().min(1).max(5);
-
 /** The level for a 1-5 damage rating, clamped so a bad stored value still shows something. */
 export const severityLevel = (rating: number) =>
   SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
@@ -71,9 +56,9 @@ export const CONCERN_LABELS: Record<ConcernType, string> = {
   [ConcernType.Other]: "Other",
 };
 
-export const ConcernTypeSchema = z.enum(ConcernType);
+const CONCERN_TYPES: readonly string[] = Object.values(ConcernType);
 
-export const isConcernType = (type: string): type is ConcernType => ConcernTypeSchema.safeParse(type).success;
+export const isConcernType = (type: string): type is ConcernType => CONCERN_TYPES.includes(type);
 
 export const concernLabel = (type: ConcernType, customLabel?: string): string =>
   type === ConcernType.Other && customLabel
@@ -90,28 +75,21 @@ export const toConcern = (text: string): { type: ConcernType; customLabel?: stri
   return match ? { type: match } : { type: ConcernType.Other, customLabel: cleaned };
 };
 
-export const ConcernSchema = z
-  .object({
-    type: ConcernTypeSchema,
-    customLabel: z.string().min(1).max(100).optional(),
-    latitude: LatitudeSchema,
-    longitude: LongitudeSchema,
-    locationSource: ValueSourceSchema,
-    observedAt: z.iso.datetime(),
-    observedAtSource: ValueSourceSchema,
-    damageRating: DamageRatingSchema.optional(),
-    description: z.string().optional(),
-    photoUrls: z.array(UploadedPhotoSchema).min(1),
-  })
-  .refine((concern) => (concern.type === ConcernType.Other) === (concern.customLabel !== undefined), {
-    message: "customLabel is required for Other evidence and not allowed otherwise",
-    path: ["customLabel"],
-  });
-export type Concern = z.infer<typeof ConcernSchema>;
+export type Concern = {
+  type: ConcernType;
+  customLabel?: string; // only for ConcernType.Other
+  latitude: number;
+  longitude: number;
+  locationSource: ValueSource;
+  observedAt: string; // auto-captured, user-editable in the UI
+  observedAtSource: ValueSource;
+  damageRating?: number; // 1-5
+  description?: string;
+  photoUrls: { url: string; latitude: number; longitude: number }[]; // already uploaded
+};
 
-export const SubmitPostDisasterReportInputSchema = z.object({
-  userId: z.string().min(1),
-  disasterType: DisasterTypeSchema,
-  concerns: z.array(ConcernSchema).nonempty().max(MAX_CONCERNS),
-});
-export type SubmitPostDisasterReportInput = z.infer<typeof SubmitPostDisasterReportInputSchema>;
+export type SubmitPostDisasterReportInput = {
+  userId: string;
+  disasterType: DisasterType;
+  concerns: Concern[];
+};

@@ -1,14 +1,7 @@
-import { z } from 'zod';
-
 import type { LatLng } from '@/lib/geo';
-import { ConcernType, DamageRatingSchema, DisasterTypeSchema, isConcernType, type DisasterType } from '@/lib/reports';
+import { ConcernType, isConcernType, type DisasterType } from '@/lib/reports';
 
-/** A Firestore Timestamp, checked by the methods used on it so lib/ needn't import Firebase. */
-export const TimestampSchema = z.custom<{ toDate(): Date; toMillis(): number }>(
-  (value) =>
-    typeof (value as { toDate?: unknown } | null)?.toDate === 'function' &&
-    typeof (value as { toMillis?: unknown } | null)?.toMillis === 'function',
-);
+type TimestampLike = { toDate(): Date; toMillis(): number };
 
 export type FeedSlide = {
   key: string;
@@ -30,43 +23,35 @@ export type FeedPost = {
   slides: FeedSlide[];
 };
 
-const GeoPointDocSchema = z.object({ latitude: z.number(), longitude: z.number() });
-const PhotoDocSchema = z.object({ url: z.string() });
-
-// `type` stays a plain string: types this app version doesn't know still show, as Other.
-const ConcernDocSchema = z.object({
-  type: z.string(),
-  customLabel: z.string().optional(),
-  location: GeoPointDocSchema.optional(),
-  // An out-of-range rating is dropped, so the post still shows without a severity tag.
-  damageRating: DamageRatingSchema.optional().catch(undefined),
-  description: z.string().optional(),
-  photoUrls: z.array(PhotoDocSchema),
-});
-
-/** A `reports/{id}` document as the feed reads it. */
-export const ReportDocSchema = z.object({
-  userId: z.string(),
-  disasterType: DisasterTypeSchema,
-  createdAt: TimestampSchema.nullish(),
-  username: z.string().optional(),
-  placeName: z.string().optional(),
-  // Reports from before the rules checked each concern can have malformed ones; drop those, keep the rest.
-  concerns: z
-    .array(ConcernDocSchema.nullable().catch(null))
-    .transform((concerns) => concerns.filter((concern) => concern !== null))
-    .optional(),
-  location: GeoPointDocSchema.optional(),
-  photos: z.array(PhotoDocSchema).optional(),
-  description: z.string().optional(),
-});
-export type ReportDoc = z.infer<typeof ReportDocSchema>;
+type GeoPointDoc = { latitude: number; longitude: number };
+type PhotoDoc = { url: string };
+type ConcernDoc = {
+  type: string;
+  customLabel?: string;
+  location: GeoPointDoc;
+  damageRating: number;
+  description?: string;
+  photoUrls: PhotoDoc[];
+};
+export type ReportDoc = {
+  userId: string;
+  disasterType: DisasterType;
+  createdAt?: TimestampLike | null;
+  geohash4?: string;
+  username?: string;
+  placeName?: string;
+  concerns?: ConcernDoc[];
+  location?: GeoPointDoc;
+  photos?: PhotoDoc[];
+  description?: string;
+};
 
 // Post-disaster reports become one slide per (concern, photo) so each photo shows its own evidence tags and caption.
 function toSlides(id: string, data: ReportDoc): FeedSlide[] {
   if (data.concerns) {
+    // Reports from before the rules checked each concern can be malformed; skip those rather than fail the page.
     return data.concerns.flatMap((concern, ci) =>
-      concern.photoUrls.map((photo, pi) => ({
+      (concern?.photoUrls ?? []).map((photo, pi) => ({
         key: `${id}-${ci}-${pi}`,
         photoUrl: photo.url,
         // Types this app version doesn't know show as Other with the raw value.

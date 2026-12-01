@@ -19,7 +19,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import { UserProfileSchema, type UserProfile } from '@/lib/users';
+
+type UserProfile = {
+  firstName: string;
+  lastName?: string;
+  username: string;
+  email: string;
+};
 
 type ProfileTab = 'account' | 'history';
 type EditableField = 'name' | 'email' | 'username';
@@ -39,8 +45,7 @@ export default function ProfileScreen() {
     return onSnapshot(
       doc(firestore, 'users', user.uid),
       (snapshot) => {
-        const parsed = UserProfileSchema.safeParse(snapshot.data());
-        setProfile(parsed.success ? parsed.data : null);
+        setProfile((snapshot.data() as UserProfile | undefined) ?? null);
       },
       () => setProfile(null)
     );
