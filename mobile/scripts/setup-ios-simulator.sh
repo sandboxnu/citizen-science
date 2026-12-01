@@ -1,24 +1,31 @@
 #!/usr/bin/env bash
 # Gets the iOS Simulator ready for the app. `npm run dev` runs this first, so you rarely run it yourself.
-#   1. installs the iOS 26.1 simulator runtime if it's missing (~8 GB, first run only)
-#   2. creates and boots an "iPhone 17 Pro (iOS 26.1)" simulator
+#   1. picks an installed iOS runtime: 26.1 if you have it, otherwise the closest one that works (see
+#      pick-ios-runtime.js). It only downloads one (~8 GB) if you have none, or if you ask with --download-runtime.
+#   2. creates and boots an iPhone simulator on it
 #   3. builds the dev client on this Mac (first run only, ~10 min) and installs it
 # Each step is skipped when already done, so later runs take a few seconds.
 #
 # Building locally replaces `eas build:run`: no EAS login, build quota, or expired builds.
 #
 # Usage (from the repo root):
-#   npm run ios:setup               # same setup `npm run dev` does, without starting anything
-#   npm run ios:setup -- --rebuild  # rebuild the dev client; do this after a native dependency is added
+#   npm run ios:setup                 # same setup `npm run dev` does, without starting anything
+#   npm run ios:setup -- --rebuild    # rebuild the dev client; do this after a native dependency is added
+#   npm run ios:install-runtime       # download iOS 26.1, the version the team tests on
 set -euo pipefail
 
 # CocoaPods crashes ("Unicode Normalization not appropriate for ASCII-8BIT") without a UTF-8 locale.
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 
-# iOS 26.5+ can't reach the local Firestore emulator (firebase-ios-sdk#16406), so pin 26.1.
-SIM_NAME="iPhone 17 Pro (iOS 26.1)"
-DEVICE_TYPE="com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro"
-RUNTIME="com.apple.CoreSimulator.SimRuntime.iOS-26-1"
+rebuild=no
+download_runtime=no
+for arg in "$@"; do
+  case "$arg" in
+    --rebuild) rebuild=yes ;;
+    --download-runtime) download_runtime=yes ;;
+    *) echo "Unknown option: $arg" >&2; exit 1 ;;
+  esac
+done
 
 MOBILE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$MOBILE_DIR/ios/build/Build/Products/Debug-iphonesimulator/mobile.app"
@@ -30,9 +37,33 @@ if (( node_major < 22 )); then
   exit 1
 fi
 
-if ! xcrun simctl list runtimes | grep -q "$RUNTIME"; then
+download_ios_26_1() {
   echo "==> Downloading the iOS 26.1 simulator runtime (~8 GB, one time)"
   xcodebuild -downloadPlatform iOS -buildVersion 26.1 -architectureVariant arm64
+}
+pick_runtime() { xcrun simctl list runtimes -j | node "$MOBILE_DIR/scripts/pick-ios-runtime.js"; }
+
+if [[ "$download_runtime" == yes ]] && ! xcrun simctl list runtimes | grep -q "iOS 26.1 "; then
+  download_ios_26_1
+fi
+picked="$(pick_runtime)"
+if [[ -z "$picked" ]]; then
+  echo "==> No iOS simulator runtime is installed."
+  download_ios_26_1
+  picked="$(pick_runtime)"
+  if [[ -z "$picked" ]]; then
+    echo "Still no iOS simulator runtime. Install one in Xcode > Settings > Components, then run this again." >&2
+    exit 1
+  fi
+fi
+read -r RUNTIME RUNTIME_VERSION REACHES_EMULATOR DEVICE_TYPE DEVICE_NAME <<<"$picked"
+SIM_NAME="$DEVICE_NAME (iOS $RUNTIME_VERSION)"
+
+if [[ "$REACHES_EMULATOR" == no ]]; then
+  echo "WARNING: iOS $RUNTIME_VERSION can't connect to the local Firestore emulator (firebase-ios-sdk#16406), so the" >&2
+  echo "         feed, reports and alerts won't load. Install iOS 26.1 with: npm run ios:install-runtime (~8 GB)" >&2
+elif [[ "$RUNTIME_VERSION" != 26.1 ]]; then
+  echo "==> Using iOS $RUNTIME_VERSION (iOS 26.1, which the team tests on, isn't installed: npm run ios:install-runtime)"
 fi
 
 udid="$(xcrun simctl list devices available | grep -F "$SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
@@ -54,7 +85,7 @@ open -a Simulator --args -CurrentDeviceUDID "$udid" 2>/dev/null ||
   echo "    (No Simulator app to show the window; the simulator is running in the background.)"
 
 built=no
-if [[ ! -d "$APP" || "${1:-}" == "--rebuild" ]]; then
+if [[ ! -d "$APP" || "$rebuild" == yes ]]; then
   built=yes
   echo "==> Generating the native iOS project"
   (cd "$MOBILE_DIR" && CI=1 npx expo prebuild --platform ios --clean)

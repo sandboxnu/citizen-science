@@ -40,13 +40,16 @@ npm run dev
 
 This starts everything and stops it all on `Ctrl+C`:
 - **Firebase emulators**: a local, isolated Firestore, Auth, Storage and Functions, seeded with mock flood alerts. The app talks to these, not the real project. Browse the data and logs at http://127.0.0.1:4000.
-- **iOS Simulator**: boots an `iPhone 17 Pro (iOS 26.1)` simulator and installs the app's dev client on it.
+- **iOS Simulator**: boots an iPhone simulator on an iOS version you already have (iOS 26.1 if installed) and installs the app's dev client on it.
 - **Expo**: starts the dev server and opens the app on the simulator.
 
-**The first run takes a while** (about 10 minutes plus an ~8 GB download): it downloads the iOS 26.1 simulator and builds the dev client on your Mac. Later runs skip both and start in seconds.
+**The first run takes about 10 minutes** while it builds the dev client on your Mac. Later runs start in seconds. It only downloads a simulator (~8 GB) if you have no iOS simulator installed at all.
 
 Good to know:
-- **Why iOS 26.1:** on iOS 26.5 and later, Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)).
+- **Which iOS version:** the team tests on iOS 26.1. Without it, `npm run dev` uses the newest version you have below 26.5, because on iOS 26.5 and later Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)). If you only have 26.5 or later, it warns you. To install 26.1 (~8 GB):
+  ```bash
+  npm run ios:install-runtime
+  ```
 - **After a native dependency is added** (for example `react-native-maps`), rebuild the dev client, or screens that use it will crash:
   ```bash
   npm run ios:setup -- --rebuild
