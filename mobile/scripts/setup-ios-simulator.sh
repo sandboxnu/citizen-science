@@ -98,9 +98,11 @@ if ! xcrun simctl list devices booted | grep -q "$udid"; then
   echo "==> Booting $SIM_NAME"
   xcrun simctl boot "$udid"
 fi
-# Show the window if a Simulator app exists. Xcode 27 doesn't ship one; the simulator still runs in the background.
-open -a Simulator --args -CurrentDeviceUDID "$udid" 2>/dev/null ||
-  echo "    (No Simulator app to show the window; the simulator is running in the background.)"
+# Show the window if a Simulator app exists. Xcode 27 replaced it with Device Hub; the simulator still runs either way.
+open -a Simulator --args -CurrentDeviceUDID "$udid" 2>/dev/null || {
+  echo "    (No Simulator app to show the window. The simulator is still running in the background. On Xcode 27+ the"
+  echo "    app is called Device Hub; open it to see the screen.)"
+}
 
 built=no
 if [[ ! -d "$APP" || "$rebuild" == yes ]]; then

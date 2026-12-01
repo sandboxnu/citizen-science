@@ -53,7 +53,7 @@ Good to know:
   ```bash
   npm run setup -- --rebuild
   ```
-- **No Simulator window?** Xcode 27 doesn't include the Simulator app, so the simulator runs in the background. The app still runs; you just need something else to see the screen, such as Claude Code's simulator panel.
+- **No Simulator window?** The simulator may already be running in the background. Xcode 27 replaced the Simulator app with **Device Hub**, so open Device Hub (or Claude Code's simulator panel) to see the screen.
 - **Slow first request after idling:** after about a minute without Firestore activity, the next request can hang for ~90 seconds while the iOS SDK reconnects to the emulator. It's fast again afterwards. This is the emulator connection, not app code.
 - **Physical iPhone:** install a dev client from EAS instead. Run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, open the latest build's page on your phone (or scan its QR code) and tap Install. Then open it and pick the running server. If every build has expired, publish a new one with `eas build --profile development --platform ios`.
 
