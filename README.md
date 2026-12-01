@@ -45,7 +45,7 @@ This starts the Firebase emulators, an iPhone simulator and Expo, then opens the
 Good to know:
 - **After a native dependency is added** (for example `react-native-maps`), rebuild the app:
   ```bash
-  npm run setup -- --rebuild
+  npm run rebuild:ios
   ```
 - **iOS version:** use iOS 18 to 26.4, or 27+. On 26.5 to 26.x the app can't reach the Firestore emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)). If you have none that work, setup offers to download iOS 26.1.
 - **No Simulator window?** On Xcode 27+ it's called **Device Hub**. The simulator may already be running in the background.

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # First-time setup (`npm run setup`): installs every package and gets the iOS Simulator and dev client ready, so
 # `npm run dev` only has to start things. Run it again after pulling a new native dependency:
-#   npm run setup -- --rebuild
+#   npm run rebuild:ios
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
