@@ -45,13 +45,7 @@ This starts everything and stops it all on `Ctrl+C`:
 - **iOS Simulator**: boots an iPhone simulator on the newest iOS version you have that works (see [Which iOS version](#which-ios-version)).
 - **Expo**: starts the dev server and opens the app on the simulator.
 
-It starts in seconds and never builds anything; if the dev client is missing, it tells you to run `npm run setup`. It only asks to download a simulator (iOS 26.1, ~8 GB) if you don't have one that works. If you say no but have an older or newer one to fall back on, it remembers that until your installed simulators change; with nothing to fall back on, it asks every time.
-
-To start the emulators and Expo without touching the simulator, for example to open the app yourself in a dev client:
-
-```bash
-npm run dev:no-sim
-```
+It starts in seconds and never builds anything; if the dev client is missing, it tells you to run `npm run setup`. It only asks to download a simulator (iOS 26.1, ~8 GB) if you don't have one that works. If you say no but have an older one (iOS 16.4 to 17) to fall back on, it remembers that until your installed simulators change; with nothing to fall back on, it asks every time.
 
 Good to know:
 - <a id="which-ios-version"></a>**Which iOS version:** iOS 18 to 26.4, or 27 and later. iOS 26.5 to 26.x is skipped: on those, Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)), so nothing loads. If none of yours work, you're offered iOS 26.1. `npm run setup` always asks again, even if you said no before.
