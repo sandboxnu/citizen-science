@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -10,7 +10,6 @@ import { Button } from './button';
 const meta = {
   title: 'UI/BottomSheet',
   component: BottomSheet,
-  parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof BottomSheet>;
 
 export default meta;

@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -9,7 +9,6 @@ import { TextField } from './text-field';
 const meta = {
   title: 'UI/Dialog',
   component: Dialog,
-  parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof Dialog>;
 
 export default meta;

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # The mobile half of `npm run dev`: gets the iOS Simulator ready, starts Expo, and opens the app on it.
+# Extra arguments go to `expo start` (`npm run storybook` passes --clear).
 #
 # Opens the app with `simctl openurl` instead of `expo start --ios`, which crashes on Xcode 27 (it checks for
 # the Simulator app, which Xcode 27 doesn't ship).
@@ -10,7 +11,7 @@ cd "$MOBILE_DIR"
 
 if [[ "$(uname)" != Darwin ]]; then
   echo "No iOS Simulator on this OS; starting Expo only. Open the app on your device from the dev client." >&2
-  exec npx expo start --dev-client --port 8081
+  exec npx expo start --dev-client --port 8081 "$@"
 fi
 
 # The app is opened at port 8081, so don't let Expo move to another port or open someone else's Metro.
@@ -34,4 +35,4 @@ bash scripts/setup-ios-simulator.sh
   echo "Metro didn't start within 2 minutes; open the app on the simulator yourself." >&2
 ) &
 
-exec npx expo start --dev-client --port 8081
+exec npx expo start --dev-client --port 8081 "$@"

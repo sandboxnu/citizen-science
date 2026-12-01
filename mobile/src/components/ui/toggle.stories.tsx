@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import type { Meta, StoryObj } from '@storybook/react-native';
 import { useState } from 'react';
 import { fn } from 'storybook/test';
 
@@ -8,7 +8,6 @@ const meta = {
   title: 'UI/Toggle',
   component: Toggle,
   args: { value: false, onChange: fn(), label: 'Show flooding' },
-  parameters: { layout: 'centered' },
   render: function Render(args) {
     const [value, setValue] = useState(args.value);
     return (

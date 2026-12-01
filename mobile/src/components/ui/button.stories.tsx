@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import type { Meta, StoryObj } from '@storybook/react-native';
 import { View } from 'react-native';
 import { fn } from 'storybook/test';
 
@@ -29,7 +29,7 @@ export const AllVariants: Story = {
   render: (args) => (
     <View style={{ gap: Spacing.three }}>
       {(['primary', 'secondary', 'tertiary', 'destructive'] as const).map((variant) => (
-        <View key={variant} style={{ flexDirection: 'row', gap: Spacing.three }}>
+        <View key={variant} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two }}>
           <Button {...args} variant={variant} label={variant} />
           <Button {...args} variant={variant} label={`${variant} disabled`} disabled />
           <Button {...args} variant={variant} label={variant} loading />
