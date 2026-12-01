@@ -41,7 +41,7 @@ export const parseNwsAlertDocs = (docs: { id: string; data: unknown }[]) =>
     return alert.success ? [{ id, data: alert.data }] : [];
   });
 
-/** Polygons from a GeoJSON geometry string, or none if it's missing or malformed. */
+/** None if the geometry is missing or malformed. */
 export function parsePolygons(geometry: string | null | undefined): HazardPolygon[] {
   if (!geometry) return [];
   try {
