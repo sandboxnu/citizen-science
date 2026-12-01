@@ -5,6 +5,8 @@
     "dev": "concurrently -n firebase,mobile -c blue,green \"npm:dev:firebase\" \"npm:dev:mobile\"",
     "dev:firebase": "npm --prefix firebase/functions run build && npm --prefix firebase/functions run dev",
     "dev:mobile": "bash mobile/scripts/dev-ios.sh",
+    "dev:no-sim": "concurrently -n firebase,mobile -c blue,green \"npm:dev:firebase\" \"npm:dev:mobile:no-sim\"",
+    "dev:mobile:no-sim": "bash mobile/scripts/dev-ios.sh --no-simulator",
     "setup": "bash scripts/setup.sh",
     "seed:client-mock": "npm --prefix firebase/functions run seed:client-mock",
     "seed:nws-mock": "npm --prefix firebase/functions run seed:nws-mock",

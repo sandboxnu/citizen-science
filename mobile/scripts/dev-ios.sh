@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # The mobile half of `npm run dev`: gets the iOS Simulator ready, starts Expo, and opens the app on it.
+# With --no-simulator (`npm run dev:no-sim`), it only starts Expo; open the app yourself.
 #
 # Opens the app with `simctl openurl` instead of `expo start --ios`, which crashes on Xcode 27 (it checks for
 # the Simulator app, which Xcode 27 doesn't ship).
@@ -7,6 +8,11 @@ set -euo pipefail
 
 MOBILE_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$MOBILE_DIR"
+
+if [[ "${1:-}" == --no-simulator ]]; then
+  echo "==> Starting Expo without the simulator. Open the app from a dev client and pick this server."
+  exec npx expo start --dev-client --port 8081
+fi
 
 if [[ "$(uname)" != Darwin ]]; then
   echo "No iOS Simulator on this OS; starting Expo only. Open the app on your device from the dev client." >&2
