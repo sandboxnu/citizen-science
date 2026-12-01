@@ -19,18 +19,20 @@
    nvm install   # first time only
    nvm use       # in every new terminal
    ```
-3. **Dependencies and CLIs:**
-   ```bash
-   npm install
-   (cd firebase/functions && npm install)
-   (cd mobile && npm install)
-   npm install -g firebase-tools eas-cli
-   firebase login
-   ```
-4. **Xcode.** Install the full Xcode app from the App Store (Command Line Tools alone aren't enough), point the command-line tools at it, and open it once so it can install its components and you can accept the license:
+3. **Xcode.** Install the full Xcode app from the App Store (Command Line Tools alone aren't enough), point the command-line tools at it, and open it once so it can install its components and you can accept the license:
    ```bash
    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
    ```
+4. **CLIs:**
+   ```bash
+   npm install -g firebase-tools eas-cli
+   firebase login
+   ```
+5. **Setup.** From the repo root:
+   ```bash
+   npm run setup
+   ```
+   This installs the packages (repo root, `mobile/` and `firebase/functions/`), picks an iOS simulator you already have, and builds the app's dev client on your Mac. The build takes about 10 minutes the first time. If you don't have iOS 26.1, the version the team tests on, it asks whether to download it (~8 GB); see [Which iOS version](#which-ios-version) below.
 
 ### Every time
 
@@ -40,19 +42,16 @@ npm run dev
 
 This starts everything and stops it all on `Ctrl+C`:
 - **Firebase emulators**: a local, isolated Firestore, Auth, Storage and Functions, seeded with mock flood alerts. The app talks to these, not the real project. Browse the data and logs at http://127.0.0.1:4000.
-- **iOS Simulator**: boots an iPhone simulator on an iOS version you already have (iOS 26.1 if installed) and installs the app's dev client on it.
+- **iOS Simulator**: boots the simulator setup picked.
 - **Expo**: starts the dev server and opens the app on the simulator.
 
-**The first run takes about 10 minutes** while it builds the dev client on your Mac. Later runs start in seconds. It only downloads a simulator (~8 GB) if you have no iOS simulator installed at all.
+It starts in seconds. It never downloads or builds anything; if something's missing, it tells you to run `npm run setup`.
 
 Good to know:
-- **Which iOS version:** the team tests on iOS 26.1. Without it, `npm run dev` uses the newest version you have below 26.5, because on iOS 26.5 and later Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)). If you only have 26.5 or later, it warns you. To install 26.1 (~8 GB):
-  ```bash
-  npm run ios:install-runtime
-  ```
+- <a id="which-ios-version"></a>**Which iOS version:** the team tests on iOS 26.1. Without it, the app runs on the newest version you have below 26.5, because on iOS 26.5 and later Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)). If you only have 26.5 or later, it warns you. `npm run setup` offers to download 26.1 whenever it isn't installed.
 - **After a native dependency is added** (for example `react-native-maps`), rebuild the dev client, or screens that use it will crash:
   ```bash
-  npm run ios:setup -- --rebuild
+  npm run setup -- --rebuild
   ```
 - **No Simulator window?** Xcode 27 doesn't include the Simulator app, so the simulator runs in the background. The app still runs; you just need something else to see the screen, such as Claude Code's simulator panel.
 - **Slow first request after idling:** after about a minute without Firestore activity, the next request can hang for ~90 seconds while the iOS SDK reconnects to the emulator. It's fast again afterwards. This is the emulator connection, not app code.

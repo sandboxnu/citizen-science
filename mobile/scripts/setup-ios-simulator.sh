@@ -1,28 +1,28 @@
 #!/usr/bin/env bash
-# Gets the iOS Simulator ready for the app. `npm run dev` runs this first, so you rarely run it yourself.
+# Gets the iOS Simulator ready for the app:
 #   1. picks an installed iOS runtime: 26.1 if you have it, otherwise the closest one that works (see
-#      pick-ios-runtime.js). It only downloads one (~8 GB) if you have none, or if you ask with --download-runtime.
+#      pick-ios-runtime.js)
 #   2. creates and boots an iPhone simulator on it
-#   3. builds the dev client on this Mac (first run only, ~10 min) and installs it
-# Each step is skipped when already done, so later runs take a few seconds.
+#   3. installs the dev client on it
 #
-# Building locally replaces `eas build:run`: no EAS login, build quota, or expired builds.
+# `npm run dev` runs this without flags: it never downloads or builds, and says to run `npm run setup` if
+# something's missing. `npm run setup` runs it with --setup, which also offers to download iOS 26.1 (~8 GB) and
+# builds the dev client on this Mac (~10 min). Building locally replaces `eas build:run`: no EAS login, build
+# quota, or expired builds.
 #
-# Usage (from the repo root):
-#   npm run ios:setup                 # same setup `npm run dev` does, without starting anything
-#   npm run ios:setup -- --rebuild    # rebuild the dev client; do this after a native dependency is added
-#   npm run ios:install-runtime       # download iOS 26.1, the version the team tests on
+#   --setup    may download iOS 26.1 and build the dev client
+#   --rebuild  --setup, and rebuild the dev client even if it's built; do this after a native dependency is added
 set -euo pipefail
 
 # CocoaPods crashes ("Unicode Normalization not appropriate for ASCII-8BIT") without a UTF-8 locale.
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 
+setup=no
 rebuild=no
-download_runtime=no
 for arg in "$@"; do
   case "$arg" in
-    --rebuild) rebuild=yes ;;
-    --download-runtime) download_runtime=yes ;;
+    --setup) setup=yes ;;
+    --rebuild) setup=yes rebuild=yes ;;
     *) echo "Unknown option: $arg" >&2; exit 1 ;;
   esac
 done
@@ -43,27 +43,44 @@ download_ios_26_1() {
 }
 pick_runtime() { xcrun simctl list runtimes -j | node "$MOBILE_DIR/scripts/pick-ios-runtime.js"; }
 
-if [[ "$download_runtime" == yes ]] && ! xcrun simctl list runtimes | grep -q "iOS 26.1 "; then
-  download_ios_26_1
-fi
 picked="$(pick_runtime)"
-if [[ -z "$picked" ]]; then
-  echo "==> No iOS simulator runtime is installed."
-  download_ios_26_1
-  picked="$(pick_runtime)"
-  if [[ -z "$picked" ]]; then
-    echo "Still no iOS simulator runtime. Install one in Xcode > Settings > Components, then run this again." >&2
-    exit 1
+if [[ "$setup" == yes ]] && ! xcrun simctl list runtimes | grep -q "iOS 26.1 "; then
+  read -r _ fallback_version fallback_works _ <<<"$picked"
+  if [[ "${fallback_works:-}" == yes ]]; then
+    echo "==> iOS 26.1, which the team tests on, isn't installed. iOS $fallback_version works too."
+    default=n
+  else
+    echo "==> iOS 26.1 isn't installed, and no installed iOS version can reach the Firestore emulator."
+    default=y
   fi
+  if [[ -t 0 ]]; then
+    read -r -p "    Download the iOS 26.1 simulator (~8 GB)? [$([[ $default == y ]] && echo Y/n || echo y/N)] " answer
+    answer="${answer:-$default}"
+  else
+    # No one to ask (CI, scripts): only download when there's nothing to use.
+    answer="$([[ -z "$picked" ]] && echo y || echo n)"
+  fi
+  if [[ "$answer" =~ ^[Yy] ]]; then
+    download_ios_26_1
+    picked="$(pick_runtime)"
+  fi
+fi
+if [[ -z "$picked" ]]; then
+  if [[ "$setup" == yes ]]; then
+    echo "No iOS simulator runtime is installed. Install one in Xcode > Settings > Components, then run this again." >&2
+  else
+    echo "No iOS simulator runtime is installed. Run first-time setup: npm run setup" >&2
+  fi
+  exit 1
 fi
 read -r RUNTIME RUNTIME_VERSION REACHES_EMULATOR DEVICE_TYPE DEVICE_NAME <<<"$picked"
 SIM_NAME="$DEVICE_NAME (iOS $RUNTIME_VERSION)"
 
 if [[ "$REACHES_EMULATOR" == no ]]; then
   echo "WARNING: iOS $RUNTIME_VERSION can't connect to the local Firestore emulator (firebase-ios-sdk#16406), so the" >&2
-  echo "         feed, reports and alerts won't load. Install iOS 26.1 with: npm run ios:install-runtime (~8 GB)" >&2
+  echo "         feed, reports and alerts won't load. Run npm run setup and say yes to installing iOS 26.1." >&2
 elif [[ "$RUNTIME_VERSION" != 26.1 ]]; then
-  echo "==> Using iOS $RUNTIME_VERSION (iOS 26.1, which the team tests on, isn't installed: npm run ios:install-runtime)"
+  echo "==> Using iOS $RUNTIME_VERSION"
 fi
 
 udid="$(xcrun simctl list devices available | grep -F "$SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
@@ -86,6 +103,10 @@ open -a Simulator --args -CurrentDeviceUDID "$udid" 2>/dev/null ||
 
 built=no
 if [[ ! -d "$APP" || "$rebuild" == yes ]]; then
+  if [[ "$setup" == no ]]; then
+    echo "The dev client isn't built yet. Run first-time setup: npm run setup (about 10 minutes)" >&2
+    exit 1
+  fi
   built=yes
   echo "==> Generating the native iOS project"
   (cd "$MOBILE_DIR" && CI=1 npx expo prebuild --platform ios --clean)
