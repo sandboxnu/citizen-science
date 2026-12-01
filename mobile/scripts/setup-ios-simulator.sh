@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Gets the iOS Simulator ready for the app:
-#   1. picks the newest installed iOS runtime from 18 to 26.4 (see pick-ios-runtime.js). Only if there's none does
-#      it offer to download iOS 26.1 (~8 GB)
+#   1. picks the newest installed iOS runtime that works: 18 to 26.4, or 27+ (see pick-ios-runtime.js). Only if
+#      there's none does it offer to download iOS 26.1 (~8 GB). It never uses 26.5 to 26.x, which can't reach the
+#      Firestore emulator
 #   2. creates and boots an iPhone simulator on it
 #   3. installs the dev client on it
 #
@@ -53,9 +54,11 @@ installed_versions="$(xcrun simctl list runtimes | grep -oE '^iOS [0-9.]+' | tr 
 if [[ "$picked_status" != ok ]] &&
   { [[ "$setup" == yes || ! -f "$DECLINED_FILE" ]] || [[ "$(cat "$DECLINED_FILE")" != "$installed_versions" ]]; }; then
   case "$picked_status" in
-    none) echo "==> No iOS simulator that can run the app is installed." ;;
-    too-old) echo "==> Your newest usable iOS simulator is iOS $picked_version; the team supports iOS 18 to 26.4." ;;
-    no-emulator) echo "==> Your iOS simulators are all 26.5 or later, which can't connect to the local Firestore emulator." ;;
+    none)
+      echo "==> No iOS simulator that works with the app is installed. (On iOS 26.5 to 26.x the app can't reach the"
+      echo "    local Firestore emulator, so nothing would load.)"
+      ;;
+    too-old) echo "==> Your newest usable iOS simulator is iOS $picked_version; the team supports iOS 18+." ;;
   esac
   if [[ -t 0 ]]; then
     read -r -p "    Download the iOS 26.1 simulator (~8 GB)? [Y/n] " answer
@@ -72,19 +75,14 @@ if [[ "$picked_status" != ok ]] &&
   fi
 fi
 if [[ -z "$picked" ]]; then
-  echo "No iOS simulator that can run the app is installed. Install iOS 18 or later in Xcode > Settings >" >&2
-  echo "Components, then run this again." >&2
+  echo "No iOS simulator that works with the app is installed. Run this again and say yes to the download, or" >&2
+  echo "install iOS 18 to 26.4, or 27+, in Xcode > Settings > Components." >&2
   exit 1
 fi
-read -r RUNTIME RUNTIME_VERSION RUNTIME_STATUS DEVICE_TYPE DEVICE_NAME <<<"$picked"
+read -r RUNTIME RUNTIME_VERSION _ DEVICE_TYPE DEVICE_NAME <<<"$picked"
 SIM_NAME="$DEVICE_NAME (iOS $RUNTIME_VERSION)"
 
-if [[ "$RUNTIME_STATUS" == no-emulator ]]; then
-  echo "WARNING: iOS $RUNTIME_VERSION can't connect to the local Firestore emulator (firebase-ios-sdk#16406), so the" >&2
-  echo "         feed, reports and alerts won't load. Run npm run setup to download iOS 26.1." >&2
-else
-  echo "==> Using iOS $RUNTIME_VERSION"
-fi
+echo "==> Using iOS $RUNTIME_VERSION"
 
 udid="$(xcrun simctl list devices available | grep -F "$SIM_NAME (" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/' || true)"
 if [[ -z "$udid" ]]; then
