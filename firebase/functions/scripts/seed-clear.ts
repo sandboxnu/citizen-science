@@ -11,7 +11,7 @@ const db = admin.firestore();
 // Empties the map data collections. Leaves users/usernames alone, since their
 // Auth emulator accounts would still exist without them. For a full reset,
 // restart `npm run dev` (the emulator starts empty).
-const COLLECTIONS = ["hazard_zones", "nws_alerts"];
+const COLLECTIONS = ["hazard_zones", "nws_alerts", "nws_zones"];
 
 async function clear() {
   await assertEmulatorRunning();

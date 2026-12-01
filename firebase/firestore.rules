@@ -17,6 +17,13 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Outlines of NWS forecast/county zones, for alerts issued by zone
+    // instead of by polygon. Written only by pollNWSAlerts.
+    match /nws_zones/{zoneId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // User profiles are created by each user for themselves on sign-up.
     // Users can only read, create, and update their own profile.
     // Field set is locked with hasOnly() so a client can't write an
