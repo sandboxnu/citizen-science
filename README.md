@@ -27,18 +27,20 @@
    nvm install   # first time only
    nvm use       # in every new terminal
    ```
-3. **Dependencies and CLIs:**
-   ```bash
-   npm install
-   (cd firebase/functions && npm install)
-   (cd mobile && npm install)
-   npm install -g firebase-tools eas-cli
-   firebase login
-   ```
-4. **Xcode.** Install the full Xcode app from the App Store (Command Line Tools alone aren't enough), point the command-line tools at it, and open it once so it can install its components and you can accept the license:
+3. **Xcode.** Install the full Xcode app from the App Store (Command Line Tools alone aren't enough), point the command-line tools at it, and open it once so it can install its components and you can accept the license:
    ```bash
    sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
    ```
+4. **CLIs:**
+   ```bash
+   npm install -g firebase-tools eas-cli
+   firebase login
+   ```
+5. **Setup.** From the repo root:
+   ```bash
+   npm run setup
+   ```
+   This installs the packages and builds the app on your Mac (about 10 minutes the first time).
 
 ### Every time
 
@@ -46,41 +48,43 @@
 npm run dev
 ```
 
-This starts everything and stops it all on `Ctrl+C`:
-- **Firebase emulators**: a local, isolated Firestore, Auth, Storage and Functions, seeded with mock flood alerts. The app talks to these, not the real project. Browse the data and logs at http://127.0.0.1:4000.
-- **iOS Simulator**: boots an `iPhone 17 Pro (iOS 26.1)` simulator and installs the app's dev client on it.
-- **Expo**: starts the dev server and opens the app on the simulator.
-
-**The first run takes a while** (about 10 minutes plus an ~8 GB download): it downloads the iOS 26.1 simulator and builds the dev client on your Mac. Later runs skip both and start in seconds.
+This starts the Firebase emulators, an iPhone simulator and Expo, then opens the app. `Ctrl+C` stops it all. The app uses the local emulators, not the real Firebase project; browse their data at http://127.0.0.1:4000.
 
 Good to know:
-- **Why iOS 26.1:** on iOS 26.5 and later, Firestore silently fails to connect to the local emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)).
-- **After a native dependency is added** (for example `react-native-maps`), rebuild the dev client, or screens that use it will crash:
+- **After a native dependency is added** (for example `react-native-maps`), rebuild the app:
   ```bash
-  npm run ios:setup -- --rebuild
+  npm run rebuild:ios
   ```
-- **No Simulator window?** Xcode 27 doesn't include the Simulator app, so the simulator runs in the background. The app still runs; you just need something else to see the screen, such as Claude Code's simulator panel.
-- **Slow first request after idling:** after about a minute without Firestore activity, the next request can hang for ~90 seconds while the iOS SDK reconnects to the emulator. It's fast again afterwards. This is the emulator connection, not app code.
-- **Physical iPhone:** install a dev client from EAS instead. Run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, open the latest build's page on your phone (or scan its QR code) and tap Install. Then open it and pick the running server. If every build has expired, publish a new one with `eas build --profile development --platform ios`.
+- **iOS version:** use iOS 18 to 26.4, or 27+. On 26.5 to 26.x the app can't reach the Firestore emulator ([firebase-ios-sdk#16406](https://github.com/firebase/firebase-ios-sdk/issues/16406)). If you have none that work, setup offers to download iOS 26.1.
+- **No Simulator window?** On Xcode 27+ it's called **Device Hub**. The simulator may already be running in the background.
+- **Slow request after idling:** after about a minute idle, the next Firestore request can hang for ~90 seconds. It's the emulator connection, not app code.
+- **Physical iPhone:** run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, and install the latest build from its page on your phone. If every build has expired, make one with `eas build --profile development --platform ios`.
 
 ### Test data
 
-The map's flood alerts are seeded automatically. To change them while `npm run dev` is running:
+`npm run dev` seeds all the test data when the emulators start: the client's flood boundaries, NWS flood alerts, and test users with community feed reports around Northeastern. The test logins are `floodwatcher`, `backbaybob` and `harborhelper`, all with password `password123`. To see the feed, move the simulator near Northeastern:
 
 ```bash
-npm run seed:client-mock   # client's predicted flood boundaries -> hazard_zones
-npm run seed:nws-mock      # NWS flood alerts -> nws_alerts
-npm run seed:clear         # empty hazard_zones and nws_alerts (users are kept)
-```
-
-For the community feed, add test users and reports around Northeastern, then move the simulator there:
-
-```bash
-npm run seed:reports                                 # prints the test logins
 xcrun simctl location booted set 42.3399,-71.0889
 ```
 
-Rerunning `seed:reports` replaces all reports. For a full reset, restart `npm run dev`. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
+The emulators keep no data between runs, so each `npm run dev` starts from the same seed. To reseed while it's running:
+
+```bash
+npm run seed               # everything below
+npm run seed:client-mock   # client's predicted flood boundaries -> hazard_zones
+npm run seed:nws-mock      # NWS flood alerts -> nws_alerts
+npm run seed:reports       # test users and feed reports (replaces all reports)
+npm run seed:clear         # empty hazard_zones and nws_alerts (users are kept)
+```
+
+The app picks up new data without a restart: pull down on the feed, and reload the app (Cmd+R) for new flood boundaries. Alerts update on their own. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
+
+### Storybook
+
+The design system's components (`mobile/src/components/ui/`) each have stories in `mobile/src/components/ui/stories/`, and Storybook runs inside the app, so they render with the real native components. While `npm run dev` is running, open the dev menu (tap the floating gear, or press `Cmd+D`) and choose **Toggle Storybook**. Choose it again to go back to the app; you land on the first screen again but stay signed in. In Storybook, tap the menu at the bottom to pick a story.
+
+To open straight into Storybook, run `npm run storybook` instead. It starts only Expo and the simulator, without the Firebase emulators, which Storybook doesn't need. Release builds leave Storybook out.
 
 ## Implementing Figma designs (optional, Claude Code only)
 

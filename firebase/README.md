@@ -73,8 +73,10 @@ the steps separately instead:
    npm run seed
    ```
 
-   This writes mock data around Boone, NC (the Map tab's default location).
-   Browse it at http://localhost:4000/firestore.
+   This writes mock flood data around Boone, NC (the Map tab's default
+   location), plus test users and community feed reports around Northeastern.
+   Feed photos load from picsum.photos, so the feed needs internet access to
+   show them. Browse it at http://localhost:4000/firestore.
 
 Emulator data is cleared when the emulators stop, so run `npm run seed` again
 after each restart.
@@ -87,9 +89,10 @@ They're excluded from lint and from `firebase deploy`. The mock seeds and
 
 | Command | Writes | Data |
 | --- | --- | --- |
-| `npm run seed` | both below | Runs `seed:client-mock` and `seed:nws-mock` |
+| `npm run seed` | all three below | Runs `seed:client-mock`, `seed:nws-mock` and `seed:reports` (what `npm run dev` uses) |
 | `npm run seed:client-mock` | `hazard_zones` | 30 of the client's predicted flood boundaries, from `scripts/data/mock-client-flood-zones.json` |
-| `npm run seed:nws-mock` | `nws_alerts` | 3 mock NWS flood alerts, from `scripts/data/mock-nws-alerts.json` (what `npm run dev` uses) |
+| `npm run seed:nws-mock` | `nws_alerts` | 14 mock NWS flood alerts (Flood Warning, Flash Flood Warning, Flood Watch), from `scripts/data/mock-nws-alerts.json` |
+| `npm run seed:reports` | Auth, `users`, `reports` | 3 test users (password `password123`) and 28 feed reports around Northeastern. Rerunning replaces every report |
 | `npm run seed:clear` | `hazard_zones`, `nws_alerts` | Empties both (leaves users alone) |
 | `npm run seed:client` | `hazard_zones` | Real client data from `scripts/data/Unified_FIM.gpkg` (gitignored, ask the team) |
 | `npm run seed:export-client-mock` | file only | Regenerates `mock-client-flood-zones.json` from the gpkg |
@@ -128,3 +131,9 @@ In `nws_alerts`, `geometry` is `null` for alerts NWS sends without a shape
   one that's running.
 - **Seed script hangs or can't connect**: make sure `npm run emulators` is
   running first.
+- **Users or feed reports are missing after `npm run dev`**: the seed step
+  failed or stopped partway (the emulators keep running either way). It waits
+  up to 2 minutes for the emulators, then runs the seeds in order and stops at
+  the first one that fails, so later data such as test users and reports never
+  gets written. Check the green `seed` lines for the error, then rerun
+  `npm run seed` in a second terminal while the emulators are still up.
