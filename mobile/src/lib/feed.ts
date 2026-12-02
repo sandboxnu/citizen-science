@@ -3,7 +3,6 @@ import { z } from 'zod';
 import type { LatLng } from '@/lib/geo';
 import { ConcernType, DamageRatingSchema, DisasterTypeSchema, isConcernType, type DisasterType } from '@/lib/reports';
 
-/** A Firestore Timestamp, checked by the methods used on it so lib/ needn't import Firebase. */
 export const TimestampSchema = z.custom<{ toDate(): Date; toMillis(): number }>(
   (value) =>
     typeof (value as { toDate?: unknown } | null)?.toDate === 'function' &&
@@ -31,6 +30,7 @@ export type FeedPost = {
 };
 
 const GeoPointDocSchema = z.object({ latitude: z.number(), longitude: z.number() });
+const FirstConcernLocationSchema = z.object({ location: GeoPointDocSchema });
 const PhotoDocSchema = z.object({ url: z.string() });
 
 // `type` stays a plain string: types this app version doesn't know still show, as Other.
@@ -45,21 +45,25 @@ const ConcernDocSchema = z.object({
 });
 
 /** A `reports/{id}` document as the feed reads it. */
-export const ReportDocSchema = z.object({
-  userId: z.string(),
-  disasterType: DisasterTypeSchema,
-  createdAt: TimestampSchema.nullish(),
-  username: z.string().optional(),
-  placeName: z.string().optional(),
-  // Reports from before the rules checked each concern can have malformed ones; drop those, keep the rest.
-  concerns: z
-    .array(ConcernDocSchema.nullable().catch(null))
-    .transform((concerns) => concerns.filter((concern) => concern !== null))
-    .optional(),
-  location: GeoPointDocSchema.optional(),
-  photos: z.array(PhotoDocSchema).optional(),
-  description: z.string().optional(),
-});
+export const ReportDocSchema = z
+  .object({
+    userId: z.string(),
+    disasterType: DisasterTypeSchema,
+    createdAt: TimestampSchema.nullish(),
+    username: z.string().optional(),
+    placeName: z.string().optional(),
+    concerns: z.array(z.unknown()).optional(),
+    location: GeoPointDocSchema.optional(),
+    photos: z.array(PhotoDocSchema).optional(),
+    description: z.string().optional(),
+  })
+  .transform(({ concerns, ...doc }) => ({
+    ...doc,
+    // Read before filtering, so a malformed first concern still places the report where `geohash4` did on submit.
+    firstConcernLocation: concerns && FirstConcernLocationSchema.safeParse(concerns[0]).data?.location,
+    // Reports from before the rules checked each concern can have malformed ones; drop those, keep the rest.
+    concerns: concerns?.flatMap((concern) => ConcernDocSchema.safeParse(concern).data ?? []),
+  }));
 export type ReportDoc = z.infer<typeof ReportDocSchema>;
 
 // Post-disaster reports become one slide per (concern, photo) so each photo shows its own evidence tags and caption.
@@ -86,8 +90,7 @@ function toSlides(id: string, data: ReportDoc): FeedSlide[] {
 }
 
 export function toFeedPost(id: string, data: ReportDoc): FeedPost {
-  // Post-disaster reports are placed by their first concern, matching how `geohash4` is chosen on submit.
-  const point = data.location ?? data.concerns?.[0]?.location;
+  const point = data.location ?? data.firstConcernLocation;
   return {
     id,
     userId: data.userId,

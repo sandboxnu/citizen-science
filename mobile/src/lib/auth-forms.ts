@@ -8,7 +8,6 @@ export const SignInFormSchema = z.object({
 export const SignUpFormSchema = z.object({
   firstName: z.string().trim().min(1, 'Name is required.'),
   email: z.string().trim().min(1, 'Email is required.'),
-  // Lowercased: it's also the `usernames/{username}` document ID.
   username: z
     .string()
     .trim()

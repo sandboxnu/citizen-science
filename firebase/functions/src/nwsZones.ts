@@ -12,7 +12,7 @@ const ZONE_FETCH_CONCURRENCY = 5;
  * "https://api.weather.gov/zones/forecast/NCZ033" -> "forecast_NCZ033". Fire
  * zones reuse forecast-style ids (NCZ...), so the zone type stays in the id.
  * mobile/src/lib/nws-alerts.ts derives the same id.
- * @param {string} zoneUrl An NWS zone URL from an alert's affectedZones.
+ * @param {string} zoneUrl An NWS zone URL from an alert's affectedZoneUrls.
  * @return {string} The nws_zones doc id.
  */
 export function zoneDocId(zoneUrl: string): string {

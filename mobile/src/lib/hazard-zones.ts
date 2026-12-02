@@ -34,7 +34,6 @@ const toHazardPolygon = ([outer = [], ...holes]: Ring[]): HazardPolygon => ({
   holes: holes.map(toLatLng),
 });
 
-/** Parses a GeoJSON geometry string. Throws if it isn't JSON or isn't a Polygon or MultiPolygon. */
 export function parseHazardZoneGeometry(geometry: string): HazardPolygon[] {
   const parsed = GeometrySchema.parse(JSON.parse(geometry));
   if (parsed.type === 'MultiPolygon') {

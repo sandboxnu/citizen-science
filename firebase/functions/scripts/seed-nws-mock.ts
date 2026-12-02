@@ -30,7 +30,7 @@ const offset = Date.now() - Math.max(...features.map(({ properties }) => Date.pa
 function shiftToNow(properties: NWSFeature["properties"]) {
   const shifted: Record<string, unknown> = { ...properties };
   for (const field of DATE_FIELDS) {
-    const value = properties[field];
+    const value = shifted[field];
     if (typeof value === "string") {
       shifted[field] = new Date(Date.parse(value) + offset).toISOString();
     }
@@ -61,7 +61,7 @@ async function seed() {
 
   await cacheZoneGeometries(
     db,
-    features.filter(({ geometry }) => !geometry).flatMap(({ properties }) => properties.affectedZones ?? [])
+    features.filter(({ geometry }) => !geometry).flatMap(({ properties }) => properties.affectedZoneUrls ?? [])
   );
   console.log("Cached zone outlines into nws_zones.");
 }

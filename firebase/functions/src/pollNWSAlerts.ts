@@ -91,7 +91,7 @@ export const pollNWSAlerts = onSchedule("every 5 minutes", async () => {
     db,
     alerts
       .filter(({geometry}) => !geometry)
-      .flatMap(({properties}) => properties.affectedZones ?? [])
+      .flatMap(({properties}) => properties.affectedZoneUrls ?? [])
   );
 
   for (let i = 0; i < alerts.length; i += BATCH_LIMIT) {

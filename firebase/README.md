@@ -120,7 +120,7 @@ const polygon = JSON.parse(doc.geometry); // { type: "Polygon", coordinates: [[[
 ```
 
 In `nws_alerts`, `geometry` is `null` for alerts NWS sends without a shape
-(mostly Flood Watches, which only list `affectedZones`).
+(mostly Flood Watches, which only list their zones, stored as `affectedZoneUrls`).
 
 ## Troubleshooting
 

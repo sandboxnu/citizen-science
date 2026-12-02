@@ -22,7 +22,7 @@ export const NwsAlertDocSchema = z.object({
   description: OptionalString,
   instruction: OptionalString,
   // NWS zone URLs, used for the outline when the alert has no geometry of its own.
-  affectedZones: z.array(z.string()).optional(),
+  affectedZoneUrls: z.array(z.string()).optional(),
   // Earlier messages this one updates or cancels.
   references: z.array(z.object({ identifier: z.string() })).optional(),
   geometry: z.string().nullish(),
@@ -65,8 +65,8 @@ export function zoneDocId(zoneUrl: string): string | undefined {
   return path?.replace(/\/+$/, '').replace(/\//g, '_');
 }
 
-export const zoneIdsOf = (alert: Pick<NwsAlertDoc, 'affectedZones'>) =>
-  (alert.affectedZones ?? []).map(zoneDocId).filter((id): id is string => !!id);
+export const zoneIdsOf = (alert: Pick<NwsAlertDoc, 'affectedZoneUrls'>) =>
+  (alert.affectedZoneUrls ?? []).map(zoneDocId).filter((id): id is string => !!id);
 
 /**
  * Alerts from `nws_alerts` documents. Most Flood Watches have no geometry of their own, so they're drawn from their
