@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FontFamily, MapSearchColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, MapSearchColors, Spacing } from '@/constants/theme';
 import type { PlaceResult } from '@/lib/map-search';
 
 type MapSearchResultsProps = {
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   row: {
     gap: Spacing.one,
     paddingVertical: Spacing.two,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.default,
     borderBottomColor: MapSearchColors.divider,
   },
   titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.one },

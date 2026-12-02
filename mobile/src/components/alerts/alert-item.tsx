@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AlertItemColors, FontFamily } from '@/constants/theme';
+import { BorderWidth, Palette, Spacing, Type } from '@/constants/theme';
 import { formatDate, timeAgo } from '@/lib/format';
 
 export type AlertItemType = 'flood' | 'boundary';
@@ -21,13 +21,13 @@ const VARIANTS = {
     icon: require('@/assets/images/alertIcons/waves-horizontal.svg'),
     title: 'Disaster warning',
     message: '',
-    messageColor: AlertItemColors.floodMessage,
+    messageColor: Palette.text.neutral.primary,
   },
   boundary: {
     icon: require('@/assets/images/alertIcons/map-pin.svg'),
     title: 'Location detected near boundary',
     message: 'You are located near a flood boundary.\nSee damage? Start a report now.',
-    messageColor: AlertItemColors.boundaryMessage,
+    messageColor: Palette.text.neutral.dark,
   },
 } as const;
 
@@ -67,46 +67,32 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 13,
-    paddingLeft: 20,
-    paddingRight: 24,
-    paddingVertical: 16,
-    backgroundColor: AlertItemColors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: AlertItemColors.border,
+    gap: Spacing.seven,
+    paddingLeft: Spacing.eleven,
+    paddingRight: Spacing.four,
+    paddingVertical: Spacing.three,
+    backgroundColor: Palette.background.neutral.primary,
+    borderBottomWidth: BorderWidth.default,
+    borderBottomColor: Palette.background.neutral.disabled,
   },
-  unread: { backgroundColor: AlertItemColors.unreadBackground },
+  unread: { backgroundColor: Palette.brand.secondary.accent },
   iconBox: {
     width: 50,
     height: 50,
-    borderRadius: 8,
-    backgroundColor: AlertItemColors.iconBackground,
+    borderRadius: Spacing.two,
+    backgroundColor: Palette.brand.primary.default,
     alignItems: 'center',
     justifyContent: 'center',
   },
   icon: { width: 24, height: 24 },
-  content: { flex: 1, gap: 5 },
+  content: { flex: 1, gap: Spacing.one },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: Spacing.two,
   },
-  title: {
-    flexShrink: 1,
-    fontFamily: FontFamily.regular,
-    fontSize: 14,
-    lineHeight: 17,
-    color: AlertItemColors.title,
-  },
-  timestamp: {
-    fontFamily: FontFamily.regular,
-    fontSize: 12,
-    color: AlertItemColors.timestamp,
-  },
-  message: {
-    maxWidth: 251,
-    fontFamily: FontFamily.regular,
-    fontSize: 12,
-  },
+  title: { ...Type.body, flexShrink: 1, color: Palette.brand.primary.active },
+  timestamp: { ...Type.subtitle, color: Palette.text.neutral.verySubtle },
+  message: { ...Type.subtitle, maxWidth: 251 },
 });

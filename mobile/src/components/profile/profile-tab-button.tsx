@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 
 type TabButtonProps = {
   label: string;
@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   tab: {
     paddingHorizontal: Spacing.ten,
     paddingVertical: Spacing.seven,
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.default,
     borderBottomColor: 'transparent',
   },
   tabActive: {

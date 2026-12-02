@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { deleteReportPhotos, submitPostDisasterReport, uploadReportPhoto } from '@/api/reports';
 import { AddEvidenceRow, EvidenceRow, type EvidenceOption, SelectedEvidenceCard } from '@/components/report/evidence-options';
 import { CloseReportButton } from '@/components/report/close-report-button';
-import { DeleteReportModal } from '@/components/report/delete-report-modal';
 import { DisasterTile } from '@/components/report/disaster-tile';
 import {
   emptyEvidenceDetails,
@@ -18,7 +17,16 @@ import {
 import { ReportReview } from '@/components/report/report-review';
 import { ReportSuccess } from '@/components/report/report-success';
 import { WarningBanner } from '@/components/report/warning-banner';
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogActions,
+  DialogCancel,
+  DialogClose,
+  DialogDescription,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { BorderWidth, FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
 import { type Concern, ConcernType, concernLabel, MAX_CONCERNS, toConcern } from '@/lib/reports';
 
@@ -291,11 +299,24 @@ export default function ReportScreen() {
   };
 
   const deleteModal = (
-    <DeleteReportModal
-      visible={showDeleteModal}
-      onClose={() => setShowDeleteModal(false)}
-      onDelete={handleDeleteReport}
-    />
+    <Dialog open={showDeleteModal} onOpenChange={setShowDeleteModal}>
+      <DialogClose />
+      <DialogTitle
+        icon={
+          <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={22} tintColor={Palette.brand.accent.default} />
+        }>
+        Delete this report?
+      </DialogTitle>
+      <DialogDescription>
+        Your evidence selections and any photos you added will be deleted. This can’t be undone.
+      </DialogDescription>
+      <DialogActions>
+        <DialogCancel>
+          <Button label="Cancel" variant="tertiary" labelColor={Palette.text.neutral.deep} />
+        </DialogCancel>
+        <Button label="Delete report" variant="destructive" onPress={handleDeleteReport} />
+      </DialogActions>
+    </Dialog>
   );
 
   if (submitted) return <ReportSuccess onDone={handleSuccessDone} />;
@@ -605,7 +626,7 @@ const styles = StyleSheet.create({
   card: {
     padding: Spacing.eleven,
     gap: Spacing.eleven,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.cardBorder,
   },
@@ -661,7 +682,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.seven,
     height: 44,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.tileBorder,
   },

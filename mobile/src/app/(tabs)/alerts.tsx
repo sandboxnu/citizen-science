@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AlertItem } from '@/components/alerts/alert-item';
 import { ThemedView } from '@/components/themed-view';
-import { AlertItemColors, FontFamily, Spacing } from '@/constants/theme';
+import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
 import { useNow } from '@/hooks/use-now';
 import { useNwsAlerts } from '@/hooks/use-nws-alerts';
@@ -70,7 +70,7 @@ export default function AlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: AlertItemColors.background },
+  container: { flex: 1, backgroundColor: Palette.background.neutral.primary },
   safeArea: { flex: 1 },
   content: {
     paddingTop: Spacing.ten,
@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     fontFamily: FontFamily.regular,
     fontSize: 20,
-    color: AlertItemColors.screenTitle,
+    color: Palette.brand.primary.default,
   },
   list: { width: '100%' },
 });

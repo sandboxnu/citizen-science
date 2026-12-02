@@ -11,9 +11,9 @@ admin.initializeApp({ projectId: "citizen-science-platform-dev" });
 const db = admin.firestore();
 const { GeoPoint, Timestamp } = admin.firestore;
 
-// Community feed test data: test users you can sign in as, 25 reports within 50 miles of Northeastern (3 feed
-// pages) and 3 just outside it that must not show up. Rerunning replaces every report. Photos come from
-// picsum.photos, so the feed needs internet access to show them.
+// Feed test data: 3 sign-in-able users, 25 reports within 50 miles of Northeastern and 3 just outside it
+// (Portsmouth NH at 53 mi must never show). Rerunning replaces every report. Photos come from picsum.photos,
+// so the feed needs internet access to show them.
 
 const PASSWORD = "password123";
 const USERS = [
@@ -87,7 +87,6 @@ async function ensureUser(user: (typeof USERS)[number]): Promise<string> {
 function report(i: number, place: Place, user: { uid: string; username: string }, ageMinutes: number) {
   const at = jitter(place, i);
   const createdAt = Timestamp.fromMillis(Date.now() - ageMinutes * MINUTE);
-  // placeName stands in for the neighborhood or city the app reverse-geocodes on submit.
   const base = { userId: user.uid, username: user.username, placeName: place.name, disasterType: "flooding", createdAt };
   const caption = CAPTIONS[i % CAPTIONS.length];
 

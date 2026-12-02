@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 
 export default function LandingScreen() {
@@ -18,15 +19,11 @@ export default function LandingScreen() {
 
         <View style={styles.buttons}>
           <Link href="/(auth)/sign-in" asChild>
-            <Pressable style={StyleSheet.flatten([styles.button, styles.primaryButton])}>
-              <Text style={[styles.buttonText, styles.primaryButtonText]}>Get started</Text>
-            </Pressable>
+            <Button label="Get started" />
           </Link>
 
           <Link href="/(auth)/sign-up" asChild>
-            <Pressable style={StyleSheet.flatten([styles.button, styles.secondaryButton])}>
-              <Text style={[styles.buttonText, styles.secondaryButtonText]}>Sign up</Text>
-            </Pressable>
+            <Button label="Sign up" variant="secondary" />
           </Link>
         </View>
       </View>
@@ -54,7 +51,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     paddingTop: Spacing.nine,
-    paddingBottom: 36,
+    paddingBottom: Spacing.twelve,
     paddingHorizontal: Spacing.four,
     justifyContent: 'space-between',
   },
@@ -65,14 +62,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   buttons: { gap: Spacing.seven },
-  button: {
-    paddingVertical: Spacing.ten,
-    borderRadius: Spacing.two,
-    alignItems: 'center',
-  },
-  buttonText: { fontFamily: FontFamily.regular, fontSize: 16 },
-  primaryButton: { backgroundColor: AuthColors.primary },
-  primaryButtonText: { color: AuthColors.onPrimary, fontFamily: FontFamily.regular, fontSize: 14 },
-  secondaryButton: { backgroundColor: AuthColors.secondary },
-  secondaryButtonText: { color: AuthColors.onSecondary, fontFamily: FontFamily.regular, fontSize: 14 },
 });

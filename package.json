@@ -10,7 +10,8 @@
     "seed:client-mock": "npm --prefix firebase/functions run seed:client-mock",
     "seed:nws-mock": "npm --prefix firebase/functions run seed:nws-mock",
     "seed:clear": "npm --prefix firebase/functions run seed:clear",
-    "seed:reports": "npm --prefix firebase/functions run seed:reports"
+    "seed:reports": "npm --prefix firebase/functions run seed:reports",
+    "storybook": "npm --prefix mobile run storybook"
   },
   "devDependencies": {
     "@types/react": "~19.2.4",

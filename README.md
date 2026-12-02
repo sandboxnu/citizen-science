@@ -5,12 +5,13 @@
 - `firebase/`: Firestore and Storage security rules, Cloud Functions (`functions/`), and seed scripts (`functions/scripts/`).
 - `mobile/`: the Expo / React Native app. Inside `mobile/src/`:
   - `app/`: screens (Expo Router file-based routes).
-  - `components/`: UI components, grouped by feature (`feed/`, `report/`, ...). Screens in `app/` keep only the screen itself. Closely related components can share a file, like a set of tags or a card and its rows.
+  - `components/ui/`: the design system, matching the [Sightline Design System](https://www.figma.com/design/sn81GwWNaRzA12rlazcVZH/Sightline-Design-System?node-id=2185-2735) Figma library: `Button`, `TextField`, `SearchBar`, `FilterChip`, `Card`, `Dialog`, `BottomSheet` (the half-screen popup), `Toggle` and `EditButton`. They know nothing about floods or reports, and they style themselves with the `Palette` and `Type` tokens in `constants/theme.ts`. Use them instead of styling a `Pressable` or `TextInput` by hand.
+  - `components/<feature>/`: components specific to one part of the app (`feed/`, `report/`, `profile/`, ...), such as the evidence and severity tags or the alert details sheet, built from `ui/` pieces where they fit. Screens in `app/` keep only the screen itself. Closely related components can share a file, like a set of tags or a card and its rows.
   - `hooks/`: React hooks, one per file (`use-feed.ts`, `use-auth.ts`, ...).
   - `api/`: anything that talks to Firebase, the network or device services (location, place search).
   - `context/`: React context providers.
   - `lib/`: plain TypeScript with no Firebase, Expo or React: types, enums, conversions and math, so it's easy to test and reuse.
-  - `constants/`: theme colors, fonts and spacing.
+  - `constants/`: theme colors, fonts, spacing and border widths. Lint warns on a raw number for padding, margin or gap; use a `Spacing` token (0 is fine).
 
 ## Environments
 
@@ -77,6 +78,12 @@ xcrun simctl location booted set 42.3399,-71.0889
 ```
 
 Rerunning `seed:reports` replaces all reports. For a full reset, restart `npm run dev`. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
+
+### Storybook
+
+The design system's components (`mobile/src/components/ui/`) each have stories in `mobile/src/components/ui/stories/`, and Storybook runs inside the app, so they render with the real native components. While `npm run dev` is running, open the dev menu (tap the floating gear, or press `Cmd+D`) and choose **Toggle Storybook**. Choose it again to go back to the app; you land on the first screen again but stay signed in. In Storybook, tap the menu at the bottom to pick a story.
+
+To open straight into Storybook, run `npm run storybook` instead. It starts only Expo and the simulator, without the Firebase emulators, which Storybook doesn't need. Release builds leave Storybook out.
 
 ## Implementing Figma designs (optional, Claude Code only)
 

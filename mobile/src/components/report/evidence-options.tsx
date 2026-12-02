@@ -2,7 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
 import { concernLabel, type ConcernType } from '@/lib/reports';
 
 export type EvidenceOption = {
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.seven,
   },
   evidenceDivider: {
-    borderBottomWidth: 1,
+    borderBottomWidth: BorderWidth.default,
     borderBottomColor: ReportColors.cardBorder,
   },
   evidenceRowSelected: { backgroundColor: ReportColors.tileSelectedBackground },
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.seven,
     paddingVertical: Spacing.eleven,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.tileBorder,
   },

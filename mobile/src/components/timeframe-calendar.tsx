@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
 import { useFollowDate } from '@/hooks/use-follow-date';
 import { startOfDay } from '@/lib/timeframe';
 
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     padding: Spacing.seven,
     borderRadius: 4,
-    borderWidth: 0.5,
+    borderWidth: BorderWidth.hairline,
     borderColor: MapOverlayColors.searchPlaceholder,
     backgroundColor: MapOverlayColors.chipInactive,
   },

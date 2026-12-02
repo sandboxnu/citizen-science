@@ -4,7 +4,6 @@ import { createFeedCursor, cursorHasMore, fetchFeedPage, type FeedCursor } from 
 import { getFeedCenter } from '@/api/location';
 import type { FeedPost } from '@/lib/feed';
 
-/** `refresh` also re-reads the user's location. */
 export function useFeed(userId: string | undefined) {
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [status, setStatus] = useState<'loading' | 'idle' | 'refreshing' | 'loadingMore' | 'error'>('loading');

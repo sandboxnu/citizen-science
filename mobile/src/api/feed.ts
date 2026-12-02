@@ -45,7 +45,6 @@ export function createFeedCursor(center: LatLng): FeedCursor {
 
 export const cursorHasMore = (cursor: FeedCursor) => cursor.chunks.some((c) => !c.done);
 
-/** Advances the cursor in place. */
 export async function fetchFeedPage(cursor: FeedCursor): Promise<FeedPost[]> {
   // Restored on failure, so a retry doesn't skip reports from a round that succeeded.
   const saved = cursor.chunks.map((chunk) => ({ ...chunk }));
@@ -78,7 +77,6 @@ async function fetchRounds(cursor: FeedCursor): Promise<FeedPost[]> {
       })
     );
 
-    // Newest FEED_PAGE_SIZE across chunks. Cells don't overlap, so no report shows up in two chunks.
     const page = results
       .flatMap(({ chunk, docs }) => docs.map((d) => ({ chunk, doc: d })))
       .sort((a, b) => createdAtMillis(b.doc) - createdAtMillis(a.doc))

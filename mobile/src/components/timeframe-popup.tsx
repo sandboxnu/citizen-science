@@ -2,11 +2,13 @@
 
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TimeframeCalendar } from '@/components/timeframe-calendar';
-import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
+import { Button } from '@/components/ui/button';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { BorderWidth, FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
 import {
   formatDateInput,
   maskDateInput,
@@ -114,124 +116,113 @@ export function TimeframePopup({ visible, timeframe, onSave, onClose }: Timefram
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close timeframe" />
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      accessibilityLabel="Close timeframe"
+      style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 48) }]}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <View style={styles.titleRow}>
+            <Image source={require('@/assets/images/mapIcons/timer-title.svg')} style={styles.titleIcon} />
+            <Text style={styles.title}>Timeframe</Text>
+          </View>
+          <Text style={styles.body}>Choose which events appear on the map. Boundaries update to match.</Text>
+        </View>
 
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 48) }]}>
-          <View style={styles.handle} />
-
-          <ScrollView
-            style={styles.scroll}
-            contentContainerStyle={styles.content}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}>
-            <View style={styles.header}>
-              <View style={styles.titleRow}>
-                <Image source={require('@/assets/images/mapIcons/timer-title.svg')} style={styles.titleIcon} />
-                <Text style={styles.title}>Timeframe</Text>
-              </View>
-              <Text style={styles.body}>Choose which events appear on the map. Boundaries update to match.</Text>
+        <View style={styles.section}>
+          <Pressable
+            style={styles.sectionHeader}
+            onPress={() => setExpanded((e) => !e)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            accessibilityLabel="Show events from">
+            <View style={styles.sectionText}>
+              <Text style={styles.sectionTitle}>Show events from</Text>
+              {!expanded && (
+                <Text style={styles.sectionValue}>
+                  {selectedLabel}
+                  {draft.kind === 'past30' && ' (default)'}
+                </Text>
+              )}
             </View>
+            <View style={expanded ? styles.chevronUp : styles.chevronDown}>
+              <Image source={require('@/assets/images/mapIcons/chevron-section.svg')} style={styles.chevron} />
+            </View>
+          </Pressable>
 
-            <View style={styles.section}>
-              <Pressable
-                style={styles.sectionHeader}
-                onPress={() => setExpanded((e) => !e)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded }}
-                accessibilityLabel="Show events from">
-                <View style={styles.sectionText}>
-                  <Text style={styles.sectionTitle}>Show events from</Text>
-                  {!expanded && (
-                    <Text style={styles.sectionValue}>
-                      {selectedLabel}
-                      {draft.kind === 'past30' && ' (default)'}
+          {expanded && (
+            <View style={styles.options}>
+              {PRESETS.map((preset) => (
+                <RadioRow
+                  key={preset}
+                  label={PRESET_LABELS[preset]}
+                  hint={preset === 'past30' ? '(default)' : undefined}
+                  selected={draft.kind === preset}
+                  onPress={() => setDraft((d) => ({ ...d, kind: preset }))}
+                />
+              ))}
+              <RadioRow
+                label="Custom Range"
+                selected={draft.kind === 'custom'}
+                onPress={() => {
+                  setDraft((d) => ({ ...d, kind: 'custom' }));
+                  setActiveField('start');
+                }}
+              />
+
+              {draft.kind === 'custom' && (
+                <View style={styles.custom}>
+                  <View style={styles.dates}>
+                    <DateInput
+                      value={draft.startText}
+                      placeholder="MM/DD/YYYY"
+                      focused={activeField === 'start'}
+                      error={visibleError?.field === 'start'}
+                      onFocus={() => setActiveField('start')}
+                      onBlur={() => setTouched((t) => ({ ...t, start: true }))}
+                      onChange={(text) => setText('start', text)}
+                      label="Start date"
+                    />
+                    <Text style={styles.to}>to</Text>
+                    <DateInput
+                      value={draft.endText}
+                      placeholder="MM/DD/YYYY"
+                      focused={activeField === 'end'}
+                      error={visibleError?.field === 'end'}
+                      onFocus={() => setActiveField('end')}
+                      onBlur={() => setTouched((t) => ({ ...t, end: true }))}
+                      onChange={(text) => setText('end', text)}
+                      label="End date"
+                    />
+                  </View>
+                  {visibleError && (
+                    <Text style={styles.error} accessibilityRole="alert">
+                      {visibleError.message}
                     </Text>
                   )}
-                </View>
-                <View style={expanded ? styles.chevronUp : styles.chevronDown}>
-                  <Image source={require('@/assets/images/mapIcons/chevron-section.svg')} style={styles.chevron} />
-                </View>
-              </Pressable>
-
-              {expanded && (
-                <View style={styles.options}>
-                  {PRESETS.map((preset) => (
-                    <RadioRow
-                      key={preset}
-                      label={PRESET_LABELS[preset]}
-                      hint={preset === 'past30' ? '(default)' : undefined}
-                      selected={draft.kind === preset}
-                      onPress={() => setDraft((d) => ({ ...d, kind: preset }))}
-                    />
-                  ))}
-                  <RadioRow
-                    label="Custom Range"
-                    selected={draft.kind === 'custom'}
-                    onPress={() => {
-                      setDraft((d) => ({ ...d, kind: 'custom' }));
-                      setActiveField('start');
-                    }}
+                  <TimeframeCalendar
+                    start={start && startOfDay(start)}
+                    end={end && startOfDay(end)}
+                    initialMonth={end ?? new Date()}
+                    onSelect={selectDay}
                   />
-
-                  {draft.kind === 'custom' && (
-                    <View style={styles.custom}>
-                      <View style={styles.dates}>
-                        <DateInput
-                          value={draft.startText}
-                          placeholder="MM/DD/YYYY"
-                          focused={activeField === 'start'}
-                          error={visibleError?.field === 'start'}
-                          onFocus={() => setActiveField('start')}
-                          onBlur={() => setTouched((t) => ({ ...t, start: true }))}
-                          onChange={(text) => setText('start', text)}
-                          label="Start date"
-                        />
-                        <Text style={styles.to}>to</Text>
-                        <DateInput
-                          value={draft.endText}
-                          placeholder="MM/DD/YYYY"
-                          focused={activeField === 'end'}
-                          error={visibleError?.field === 'end'}
-                          onFocus={() => setActiveField('end')}
-                          onBlur={() => setTouched((t) => ({ ...t, end: true }))}
-                          onChange={(text) => setText('end', text)}
-                          label="End date"
-                        />
-                      </View>
-                      {visibleError && (
-                        <Text style={styles.error} accessibilityRole="alert">
-                          {visibleError.message}
-                        </Text>
-                      )}
-                      <TimeframeCalendar
-                        start={start && startOfDay(start)}
-                        end={end && startOfDay(end)}
-                        initialMonth={end ?? new Date()}
-                        onSelect={selectDay}
-                      />
-                    </View>
-                  )}
                 </View>
               )}
             </View>
-          </ScrollView>
-
-          <View style={styles.actions}>
-            <Pressable style={[styles.button, styles.cancelButton]} onPress={onClose} accessibilityRole="button">
-              <Text style={[styles.buttonText, styles.cancelText]}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.button, styles.saveButton]}
-              onPress={handleSave}
-              accessibilityRole="button">
-              <Text style={[styles.buttonText, styles.saveText]}>Save</Text>
-            </Pressable>
-          </View>
+          )}
         </View>
-        </KeyboardAvoidingView>
-    </Modal>
+      </ScrollView>
+
+      <View style={styles.actions}>
+        <Button label="Cancel" variant="secondary" onPress={onClose} style={styles.button} />
+        <Button label="Save" onPress={handleSave} style={styles.button} />
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -289,30 +280,11 @@ function DateInput({ value, placeholder, focused, error, label, onFocus, onBlur,
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: MapOverlayColors.backdrop,
-  },
   sheet: {
-    maxHeight: '90%',
-    backgroundColor: MapOverlayColors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 40,
     paddingHorizontal: Spacing.four,
     gap: Spacing.four,
   },
-  handle: {
-    position: 'absolute',
-    top: 40,
-    alignSelf: 'center',
-    width: 44,
-    height: 4.4,
-    borderRadius: 2.2,
-    backgroundColor: MapOverlayColors.handle,
-  },
-  scroll: { flexGrow: 0, marginTop: Spacing.four + 4.4 },
+  scroll: { flexGrow: 0 },
   content: { gap: Spacing.four },
   header: { gap: Spacing.two },
   titleRow: { flexDirection: 'row', gap: Spacing.one },
@@ -365,15 +337,15 @@ const styles = StyleSheet.create({
     height: 40,
     padding: Spacing.ten,
     borderRadius: 8,
-    borderWidth: 0.5,
+    borderWidth: BorderWidth.hairline,
     borderColor: MapOverlayColors.searchPlaceholder,
     backgroundColor: MapOverlayColors.searchBackground,
     fontFamily: FontFamily.regular,
     fontSize: 14,
     color: MapOverlayColors.title,
   },
-  dateInputFocused: { borderWidth: 1, borderColor: MapOverlayColors.primary },
-  dateInputError: { borderWidth: 1, borderColor: MapOverlayColors.error },
+  dateInputFocused: { borderWidth: BorderWidth.default, borderColor: MapOverlayColors.primary },
+  dateInputError: { borderWidth: BorderWidth.default, borderColor: MapOverlayColors.error },
   error: {
     fontFamily: FontFamily.regular,
     fontSize: 14,
@@ -381,17 +353,5 @@ const styles = StyleSheet.create({
     color: MapOverlayColors.error,
   },
   actions: { flexDirection: 'row', gap: Spacing.two },
-  button: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-    borderRadius: 8,
-  },
-  cancelButton: { backgroundColor: MapOverlayColors.secondary },
-  saveButton: { backgroundColor: MapOverlayColors.primary },
-  buttonText: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20 },
-  cancelText: { color: MapOverlayColors.onSecondary },
-  saveText: { color: MapOverlayColors.onPrimary },
+  button: { flex: 1 },
 });

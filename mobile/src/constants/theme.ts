@@ -48,19 +48,6 @@ export const AlertSheetColors = {
   lastUpdatedDot: '#2F6FDB',
 } as const;
 
-// Notification list item (boundary / flood alerts) palette from the SIGHTLINE Figma handoff.
-export const AlertItemColors = {
-  screenTitle: '#054A91',
-  background: '#FFFFFF',
-  unreadBackground: '#F3F9FF',
-  border: '#B9B9B9',
-  iconBackground: '#054A91',
-  title: '#022D59',
-  timestamp: '#86827D',
-  floodMessage: '#110D07',
-  boundaryMessage: '#271F16',
-} as const;
-
 // Map overlay filter sheet palette from the SIGHTLINE Figma handoff.
 export const MapOverlayColors = {
   background: '#FFFFFF',
@@ -286,3 +273,38 @@ export const Spacing = {
 } as const;
 
 export const MaxContentWidth = 800;
+
+/**
+ * Named after the Sightline Design System Figma variables (`brand/primary/default` -> `Palette.brand.primary.default`).
+ * Prefer these over the per-feature color sets above in new code.
+ */
+export const Palette = {
+  brand: {
+    primary: { default: '#054A91', active: '#022D59', light: '#0069D5' },
+    secondary: { default: '#BBDEFF', active: '#358FEC', accent: '#F3F9FF' },
+    accent: { default: '#E75A0E' },
+  },
+  background: {
+    neutral: { primary: '#FEFFFF', secondary: '#EEEEEE', disabled: '#B9B9B9', darkPrimary: '#271F16' },
+  },
+  text: {
+    neutral: { primary: '#110D07', dark: '#271F16', verySubtle: '#86827D', deep: '#000000' },
+    brand: { accent: '#E75A0E' },
+  },
+  backdrop: 'rgba(0,0,0,0.35)',
+} as const;
+
+export const Type = {
+  title: { fontFamily: FontFamily.semiBold, fontSize: 20 },
+  heading: { fontFamily: FontFamily.regular, fontSize: 16, lineHeight: 19.2 },
+  body: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 16.8 },
+  button: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20 },
+  subtitle: { fontFamily: FontFamily.regular, fontSize: 12 },
+} as const;
+
+/** Border widths. Figma has no stroke-width variables yet, so these are the widths its components use. */
+export const BorderWidth = {
+  hairline: 0.5,
+  default: 1,
+  thick: 2,
+} as const;

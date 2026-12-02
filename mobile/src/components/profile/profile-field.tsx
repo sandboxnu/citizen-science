@@ -2,7 +2,9 @@ import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View, TextInput } from 'react-native';
 import { useState } from 'react';
 
-import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { BorderWidth, FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 
 type ProfileFieldProps = {
   label: string;
@@ -12,7 +14,7 @@ type ProfileFieldProps = {
 
 export function ProfileField({ label, value, onEdit }: ProfileFieldProps) {
   return (
-    <View style={styles.field}>
+    <Card style={styles.field}>
       <View style={styles.fieldBody}>
         <Text style={styles.fieldLabel}>{label}</Text>
         <Text style={styles.fieldValue}>{value}</Text>
@@ -29,7 +31,7 @@ export function ProfileField({ label, value, onEdit }: ProfileFieldProps) {
         />
         <Text style={styles.editText}>Edit</Text>
       </Pressable>
-    </View>
+    </Card>
   );
 }
 
@@ -55,27 +57,15 @@ export function EditingField({ label, initialValue, onCancel, onSave }: EditingF
         accessibilityLabel={label}
       />
       <View style={styles.editingActions}>
-        <Pressable style={styles.cancelButton} onPress={onCancel}>
-          <Text style={styles.cancelText}>Cancel</Text>
-        </Pressable>
-        <Pressable style={styles.saveButton} onPress={() => onSave(value)}>
-          <Text style={styles.saveText}>Save</Text>
-        </Pressable>
+        <Button label="Cancel" variant="tertiary" onPress={onCancel} />
+        <Button label="Save" onPress={() => onSave(value)} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: ProfileColors.border,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.seven,
-    paddingVertical: Spacing.seven,
-  },
+  field: { flexDirection: 'row', alignItems: 'center' },
   fieldBody: { flex: 1, gap: Spacing.one },
   fieldLabel: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.label },
   fieldValue: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.text },
@@ -83,7 +73,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: ProfileColors.primary,
     borderRadius: 500,
     paddingHorizontal: Spacing.seven,
@@ -93,7 +83,7 @@ const styles = StyleSheet.create({
   editingField: {
     gap: Spacing.seven,
     backgroundColor: ProfileColors.editingBackground,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: ProfileColors.editingBorder,
     borderRadius: Spacing.one,
     padding: Spacing.three,
@@ -101,7 +91,7 @@ const styles = StyleSheet.create({
   editingLabel: { fontFamily: FontFamily.regular, fontSize: 12, color: ProfileColors.text },
   input: {
     backgroundColor: ProfileColors.background,
-    borderWidth: 1,
+    borderWidth: BorderWidth.default,
     borderColor: ProfileColors.inputBorder,
     borderRadius: Spacing.one,
     paddingHorizontal: Spacing.seven,
@@ -111,18 +101,4 @@ const styles = StyleSheet.create({
     color: ProfileColors.text,
   },
   editingActions: { flexDirection: 'row', gap: Spacing.two },
-  cancelButton: {
-    backgroundColor: ProfileColors.background,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  cancelText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.primary },
-  saveButton: {
-    backgroundColor: ProfileColors.primary,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-  },
-  saveText: { fontFamily: FontFamily.regular, fontSize: 14, color: ProfileColors.onPrimary },
 });

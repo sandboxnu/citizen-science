@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '@/components/ui/button';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
+import { Toggle } from '@/components/ui/toggle';
 import { FontFamily, MapOverlayColors, Spacing } from '@/constants/theme';
 
 export type MapOverlayFilters = {
@@ -28,39 +31,28 @@ export function MapOverlaySheet({ visible, filters, onSave, onClose }: MapOverla
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close map overlay" />
-
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 48) }]}>
-          <View style={styles.handle} />
-
-          <View style={styles.header}>
-            <Text style={styles.title}>Map Overlay</Text>
-            <Text style={styles.body}>Customize which disaster boundaries you would like to see on the map.</Text>
-          </View>
-
-          <FilterRow
-            title="Flooding"
-            description="NWS watch areas flooding & predicted flood boundaries"
-            value={draft.flooding}
-            onChange={(flooding) => setDraft((d) => ({ ...d, flooding }))}
-          />
-
-          <View style={styles.actions}>
-            <Pressable style={[styles.button, styles.cancelButton]} onPress={onClose} accessibilityRole="button">
-              <Text style={[styles.buttonText, styles.cancelText]}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.button, styles.saveButton]}
-              onPress={() => onSave(draft)}
-              accessibilityRole="button">
-              <Text style={[styles.buttonText, styles.saveText]}>Save</Text>
-            </Pressable>
-          </View>
-        </View>
+    <BottomSheet
+      visible={visible}
+      onClose={onClose}
+      accessibilityLabel="Close map overlay"
+      style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 48) }]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Map Overlay</Text>
+        <Text style={styles.body}>Customize which disaster boundaries you would like to see on the map.</Text>
       </View>
-    </Modal>
+
+      <FilterRow
+        title="Flooding"
+        description="NWS watch areas flooding & predicted flood boundaries"
+        value={draft.flooding}
+        onChange={(flooding) => setDraft((d) => ({ ...d, flooding }))}
+      />
+
+      <View style={styles.actions}>
+        <Button label="Cancel" variant="secondary" onPress={onClose} style={styles.button} />
+        <Button label="Save" onPress={() => onSave(draft)} style={styles.button} />
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -83,40 +75,10 @@ function FilterRow({ title, description, value, onChange }: FilterRowProps) {
   );
 }
 
-function Toggle({ value, onChange, label }: { value: boolean; onChange: (value: boolean) => void; label: string }) {
-  return (
-    <Pressable
-      style={[styles.toggle, value ? styles.toggleOn : styles.toggleOff]}
-      onPress={() => onChange(!value)}
-      hitSlop={Spacing.two}
-      accessibilityRole="switch"
-      accessibilityLabel={label}
-      accessibilityState={{ checked: value }}>
-      <View style={[styles.knob, value && styles.knobOn]} />
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: MapOverlayColors.backdrop,
-  },
   sheet: {
-    backgroundColor: MapOverlayColors.background,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 40,
     paddingHorizontal: Spacing.four,
     gap: Spacing.four,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 44,
-    height: 4.4,
-    borderRadius: 2.2,
-    backgroundColor: MapOverlayColors.handle,
   },
   header: { gap: Spacing.two },
   title: {
@@ -138,34 +100,6 @@ const styles = StyleSheet.create({
     lineHeight: 16 * 1.2,
     color: MapOverlayColors.title,
   },
-  toggle: {
-    width: 50,
-    height: 28,
-    borderRadius: 14,
-    padding: 2,
-    justifyContent: 'center',
-  },
-  toggleOn: { backgroundColor: MapOverlayColors.toggleOn },
-  toggleOff: { backgroundColor: MapOverlayColors.toggleOff },
-  knob: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: MapOverlayColors.toggleKnob,
-  },
-  knobOn: { alignSelf: 'flex-end' },
   actions: { flexDirection: 'row', gap: Spacing.two },
-  button: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.ten,
-    borderRadius: 8,
-  },
-  cancelButton: { backgroundColor: MapOverlayColors.secondary },
-  saveButton: { backgroundColor: MapOverlayColors.primary },
-  buttonText: { fontFamily: FontFamily.regular, fontSize: 14, lineHeight: 20 },
-  cancelText: { color: MapOverlayColors.onSecondary },
-  saveText: { color: MapOverlayColors.onPrimary },
+  button: { flex: 1 },
 });
