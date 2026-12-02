@@ -62,22 +62,23 @@ Good to know:
 
 ### Test data
 
-The map's flood alerts are seeded automatically. To change them while `npm run dev` is running:
+`npm run dev` seeds all the test data when the emulators start: the client's flood boundaries, NWS flood alerts, and test users with community feed reports around Northeastern. The test logins are `floodwatcher`, `backbaybob` and `harborhelper`, all with password `password123`. To see the feed, move the simulator near Northeastern:
 
 ```bash
-npm run seed:client-mock   # client's predicted flood boundaries -> hazard_zones
-npm run seed:nws-mock      # NWS flood alerts -> nws_alerts
-npm run seed:clear         # empty hazard_zones and nws_alerts (users are kept)
-```
-
-For the community feed, add test users and reports around Northeastern, then move the simulator there:
-
-```bash
-npm run seed:reports                                 # prints the test logins
 xcrun simctl location booted set 42.3399,-71.0889
 ```
 
-Rerunning `seed:reports` replaces all reports. For a full reset, restart `npm run dev`. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
+The emulators keep no data between runs, so each `npm run dev` starts from the same seed. To reseed while it's running:
+
+```bash
+npm run seed               # everything below
+npm run seed:client-mock   # client's predicted flood boundaries -> hazard_zones
+npm run seed:nws-mock      # NWS flood alerts -> nws_alerts
+npm run seed:reports       # test users and feed reports (replaces all reports)
+npm run seed:clear         # empty hazard_zones and nws_alerts (users are kept)
+```
+
+The app picks up new data without a restart: pull down on the feed, and reload the app (Cmd+R) for new flood boundaries. Alerts update on their own. More detail in [`firebase/README.md`](firebase/README.md#seed-data).
 
 ### Storybook
 
