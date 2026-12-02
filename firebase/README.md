@@ -75,7 +75,8 @@ the steps separately instead:
 
    This writes mock flood data around Boone, NC (the Map tab's default
    location), plus test users and community feed reports around Northeastern.
-   Browse it at http://localhost:4000/firestore.
+   Feed photos load from picsum.photos, so the feed needs internet access to
+   show them. Browse it at http://localhost:4000/firestore.
 
 Emulator data is cleared when the emulators stop, so run `npm run seed` again
 after each restart.
@@ -130,3 +131,9 @@ In `nws_alerts`, `geometry` is `null` for alerts NWS sends without a shape
   one that's running.
 - **Seed script hangs or can't connect**: make sure `npm run emulators` is
   running first.
+- **Users or feed reports are missing after `npm run dev`**: the seed step
+  failed or stopped partway (the emulators keep running either way). It waits
+  up to 2 minutes for the emulators, then runs the seeds in order and stops at
+  the first one that fails, so later data such as test users and reports never
+  gets written. Check the green `seed` lines for the error, then rerun
+  `npm run seed` in a second terminal while the emulators are still up.
