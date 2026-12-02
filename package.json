@@ -7,6 +7,7 @@
     "dev:mobile": "bash mobile/scripts/dev-ios.sh",
     "setup": "bash scripts/setup.sh",
     "rebuild:ios": "bash scripts/setup.sh --rebuild",
+    "seed": "npm --prefix firebase/functions run seed",
     "seed:client-mock": "npm --prefix firebase/functions run seed:client-mock",
     "seed:nws-mock": "npm --prefix firebase/functions run seed:nws-mock",
     "seed:clear": "npm --prefix firebase/functions run seed:clear",

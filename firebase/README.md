@@ -73,7 +73,8 @@ the steps separately instead:
    npm run seed
    ```
 
-   This writes mock data around Boone, NC (the Map tab's default location).
+   This writes mock flood data around Boone, NC (the Map tab's default
+   location), plus test users and community feed reports around Northeastern.
    Browse it at http://localhost:4000/firestore.
 
 Emulator data is cleared when the emulators stop, so run `npm run seed` again
@@ -87,9 +88,10 @@ They're excluded from lint and from `firebase deploy`. The mock seeds and
 
 | Command | Writes | Data |
 | --- | --- | --- |
-| `npm run seed` | both below | Runs `seed:client-mock` and `seed:nws-mock` |
+| `npm run seed` | all three below | Runs `seed:client-mock`, `seed:nws-mock` and `seed:reports` (what `npm run dev` uses) |
 | `npm run seed:client-mock` | `hazard_zones` | 30 of the client's predicted flood boundaries, from `scripts/data/mock-client-flood-zones.json` |
-| `npm run seed:nws-mock` | `nws_alerts` | 3 mock NWS flood alerts, from `scripts/data/mock-nws-alerts.json` (what `npm run dev` uses) |
+| `npm run seed:nws-mock` | `nws_alerts` | 14 mock NWS flood alerts (Flood Warning, Flash Flood Warning, Flood Watch), from `scripts/data/mock-nws-alerts.json` |
+| `npm run seed:reports` | Auth, `users`, `reports` | 3 test users (password `password123`) and 28 feed reports around Northeastern. Rerunning replaces every report |
 | `npm run seed:clear` | `hazard_zones`, `nws_alerts` | Empties both (leaves users alone) |
 | `npm run seed:client` | `hazard_zones` | Real client data from `scripts/data/Unified_FIM.gpkg` (gitignored, ask the team) |
 | `npm run seed:export-client-mock` | file only | Regenerates `mock-client-flood-zones.json` from the gpkg |

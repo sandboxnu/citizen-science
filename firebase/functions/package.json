@@ -11,7 +11,7 @@
     "logs": "firebase functions:log",
     "test": "jest",
     "emulators": "firebase emulators:start",
-    "seed": "npm run seed:client-mock && npm run seed:nws-mock",
+    "seed": "npm run seed:client-mock && npm run seed:nws-mock && npm run seed:reports",
     "seed:client-mock": "tsx scripts/seed-client-mock.ts",
     "seed:nws-mock": "tsx scripts/seed-nws-mock.ts",
     "seed:clear": "tsx scripts/seed-clear.ts",
@@ -19,7 +19,7 @@
     "seed:users": "tsx scripts/seed-users.ts",
     "seed:reports": "tsx scripts/seed-reports.ts",
     "seed:export-client-mock": "tsx scripts/export-client-mock.ts",
-    "dev": "concurrently --names emulators,seed --prefix-colors blue,green \"npm run emulators\" \"wait-on --timeout 120000 http-get://127.0.0.1:8080 && npm run seed:nws-mock\""
+    "dev": "concurrently --names emulators,seed --prefix-colors blue,green \"npm run emulators\" \"wait-on --timeout 120000 http-get://127.0.0.1:8080 http-get://127.0.0.1:9099 && npm run seed\""
   },
   "engines": {
     "node": "22"
