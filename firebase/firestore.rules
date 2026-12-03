@@ -47,6 +47,7 @@ service cloud.firestore {
 
       allow update: if request.auth != null
         && request.auth.uid == userId
+
         && request.resource.data.keys().hasOnly(['firstName', 'lastName', 'username', 'email', 'createdAt'])
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.firstName is string

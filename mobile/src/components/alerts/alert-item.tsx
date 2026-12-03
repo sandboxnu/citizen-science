@@ -45,7 +45,7 @@ export function AlertItem({ type, read = false, startDate, endDate, title, messa
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.row, !read && styles.unread]}>
+      style={[styles.row, read && styles.read]}>
       <View style={styles.iconBox}>
         <Image source={variant.icon} style={styles.icon} />
       </View>
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: BorderWidth.default,
     borderBottomColor: Palette.background.neutral.disabled,
   },
-  unread: { backgroundColor: Palette.brand.secondary.accent },
+  read: { backgroundColor: Palette.brand.secondary.accent },
   iconBox: {
     width: 50,
     height: 50,

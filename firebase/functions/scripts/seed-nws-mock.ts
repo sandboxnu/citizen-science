@@ -43,6 +43,7 @@ async function seed() {
 
   const alerts = features.map(({ geometry, properties }) => ({ geometry, properties: shiftToNow(properties) }));
 
+  // Clear the old mock alerts first so alerts removed from the file don't linger.
   await db.recursiveDelete(db.collection("nws_alerts"));
 
   // A batch holds at most 500 writes.

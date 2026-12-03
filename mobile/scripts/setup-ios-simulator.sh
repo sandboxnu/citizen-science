@@ -114,7 +114,8 @@ open -a Simulator --args -CurrentDeviceUDID "$udid" 2>/dev/null || {
 }
 
 built=no
-if [[ ! -d "$APP" || "$rebuild" == yes ]]; then
+# Xcode creates mobile.app before it builds anything, so an interrupted build leaves an empty folder behind.
+if [[ ! -f "$APP/Info.plist" || "$rebuild" == yes ]]; then
   if [[ "$setup" == no ]]; then
     echo "The dev client isn't built yet. Run first-time setup: npm run setup (about 10 minutes)" >&2
     exit 1

@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
-import { AlertItem } from '@/components/alerts/alert-item';
+import { AlertItem, type AlertItemType } from '@/components/alerts/alert-item';
 import { ThemedView } from '@/components/themed-view';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
@@ -15,7 +16,7 @@ const CLOCK_TICK_MS = 60 * 1000;
 const activeFloodingAlerts = [
   {
     type: 'flood',
-    read: true,
+    read: false,
     startDate: '2026-11-15T20:30:33.196Z',
     endDate: '2026-11-15T20:30:33.196Z',
     title: '',
@@ -23,7 +24,7 @@ const activeFloodingAlerts = [
   },
   {
     type: 'flood',
-    read: true,
+    read: false,
     startDate: '2026-11-04T20:30:33.196Z',
     endDate: '2026-11-15T20:30:33.196Z',
     title: '',
@@ -31,9 +32,20 @@ const activeFloodingAlerts = [
   },
 ] as const;
 
+const activeBoundaryAlert = {
+  type: 'boundary',
+  read: false,
+  startDate: '2026-11-15T20:30:33.196Z',
+  endDate: '2026-11-15T20:30:33.196Z',
+  title: '',
+  message: '',
+} as const;
+
 export default function AlertsScreen() {
   const { alerts: nwsAlerts } = useNwsAlerts({ includeInactive: true });
   const now = useNow(CLOCK_TICK_MS);
+  const router = useRouter();
+  const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
 
   const alerts = useMemo(
     () => [
@@ -45,6 +57,11 @@ export default function AlertsScreen() {
     [nwsAlerts, now]
   );
 
+  const onPressAlert = (id: string, type: AlertItemType) => {
+    setReadIds((prev) => new Set(prev).add(id));
+    router.navigate(type === 'boundary' ? '/report' : '/');
+  };
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -55,11 +72,12 @@ export default function AlertsScreen() {
               <AlertItem
                 key={alert.id}
                 type={alert.type}
-                read={alert.read}
+                read={alert.read || readIds.has(alert.id)}
                 startDate={alert.startDate}
                 endDate={alert.endDate}
                 title={alert.title}
                 message={alert.message}
+                onPress={() => onPressAlert(alert.id, alert.type)}
               />
             ))}
           </View>
