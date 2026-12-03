@@ -1,6 +1,12 @@
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import * as logger from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import {
+  NWSAlertDatesSchema,
+  NWSFeature,
+  NWSFeatureSchema,
+  NWSResponseSchema,
+} from "./nwsAlerts";
 import {USER_AGENT, cacheZoneGeometries} from "./nwsZones";
 
 const NWS_ALERTS_URL =
@@ -10,14 +16,6 @@ const NWS_ALERTS_URL =
 const BATCH_LIMIT = 500;
 
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-
-interface NWSFeature {
-  geometry: unknown | null;
-  properties: Record<string, unknown> & {
-    id?: string;
-    affectedZones?: string[];
-  };
-}
 
 // // TODO: move to packages/types when mobile app is set up
 // interface HazardZone {
@@ -41,8 +39,9 @@ async function pruneOldAlerts() {
     .get();
 
   const stale = snapshot.docs.filter((doc) => {
-    const {ends, expires} = doc.data();
-    const end = Date.parse(ends ?? expires);
+    const dates = NWSAlertDatesSchema.safeParse(doc.data());
+    if (!dates.success) return false;
+    const end = Date.parse(dates.data.ends ?? dates.data.expires ?? "");
     return Number.isFinite(end) && end < cutoff;
   });
 
@@ -73,26 +72,33 @@ export const pollNWSAlerts = onSchedule("every 5 minutes", async () => {
     );
   }
 
-  const features: NWSFeature[] = (await response.json())?.features ?? [];
+  const {features} = NWSResponseSchema.parse(await response.json());
 
-  const alerts = features.filter((feature) => {
-    if (feature?.properties?.id) return true;
-    logger.warn("Skipping NWS alert with no properties.id", {feature});
-    return false;
-  });
+  const alerts: NWSFeature[] = [];
+  for (const feature of features) {
+    const parsed = NWSFeatureSchema.safeParse(feature);
+    if (parsed.success) {
+      alerts.push(parsed.data);
+    } else {
+      logger.warn("Skipping malformed NWS alert", {
+        feature,
+        issues: parsed.error.issues,
+      });
+    }
+  }
 
   await cacheZoneGeometries(
     db,
     alerts
       .filter(({geometry}) => !geometry)
-      .flatMap(({properties}) => properties.affectedZones ?? [])
+      .flatMap(({properties}) => properties.affectedZoneUrls ?? [])
   );
 
   for (let i = 0; i < alerts.length; i += BATCH_LIMIT) {
     const batch = db.batch();
 
     for (const {geometry, properties} of alerts.slice(i, i + BATCH_LIMIT)) {
-      batch.set(db.collection("nws_alerts").doc(properties.id as string), {
+      batch.set(db.collection("nws_alerts").doc(properties.id), {
         ...properties,
         geometry: geometry ? JSON.stringify(geometry) : null,
         ingestedAt: admin.firestore.FieldValue.serverTimestamp(),

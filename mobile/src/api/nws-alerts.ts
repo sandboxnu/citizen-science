@@ -3,12 +3,13 @@ import { collection, doc, getDoc, onSnapshot, type Unsubscribe } from '@react-na
 import { firestore } from '@/api/firebase';
 import type { HazardPolygon } from '@/lib/hazard-zones';
 import {
+  NwsZoneDocSchema,
   isActiveNwsAlert,
+  parseNwsAlertDocs,
   parsePolygons,
   toNwsAlerts,
   zoneIdsOf,
   type NwsAlert,
-  type NwsAlertDoc,
 } from '@/lib/nws-alerts';
 
 // Zone outlines don't change, so each is read from Firestore once per app session.
@@ -20,7 +21,8 @@ async function loadZonePolygons(zoneIds: string[]): Promise<void> {
     missing.map(async (id) => {
       try {
         const snapshot = await getDoc(doc(firestore, 'nws_zones', id));
-        const polygons = parsePolygons((snapshot.data() as { geometry?: string } | undefined)?.geometry);
+        const zone = NwsZoneDocSchema.safeParse(snapshot.data());
+        const polygons = zone.success ? parsePolygons(zone.data.geometry) : [];
         if (polygons.length > 0) zoneCache.set(id, polygons);
       } catch {
         // A zone that fails to load just isn't drawn; the next snapshot tries again.
@@ -42,7 +44,7 @@ export function subscribeToNwsAlerts(
     collection(firestore, 'nws_alerts'),
     async (snapshot) => {
       const run = ++latest;
-      const docs = snapshot.docs.map((alertDoc) => ({ id: alertDoc.id, data: alertDoc.data() as NwsAlertDoc }));
+      const docs = parseNwsAlertDocs(snapshot.docs.map((alertDoc) => ({ id: alertDoc.id, data: alertDoc.data() })));
       await loadZonePolygons(
         docs
           .filter(({ data }) => !data.geometry && (includeInactive || isActiveNwsAlert(data)))

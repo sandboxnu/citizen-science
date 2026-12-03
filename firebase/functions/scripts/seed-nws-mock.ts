@@ -2,6 +2,7 @@ import * as admin from "firebase-admin";
 import * as path from "path";
 import * as fs from "fs";
 import { assertEmulatorRunning } from "./emulator";
+import { NWSFeatureSchema, NWSResponseSchema, type NWSFeature } from "../src/nwsAlerts";
 import { cacheZoneGeometries } from "../src/nwsZones";
 
 // Points to local emulator — do not change
@@ -14,16 +15,12 @@ const db = admin.firestore();
 // Mock NWS flood alerts, in the shape pollNWSAlerts writes. NC often has no active flood alerts.
 // data/mock-nws-alerts.json is an api.weather.gov/alerts/active response, so real alerts can be pasted in.
 
-type NWSFeature = {
-  geometry: unknown | null;
-  properties: Record<string, unknown> & { id: string; sent: string };
-};
-
 const DATE_FIELDS = ["sent", "effective", "onset", "expires", "ends"];
 
-const { features }: { features: NWSFeature[] } = JSON.parse(
-  fs.readFileSync(path.join(__dirname, "data/mock-nws-alerts.json"), "utf-8")
-);
+// Parsed like the poller parses the real API, so a bad pasted alert fails here instead of in the app.
+const features = NWSResponseSchema.parse(
+  JSON.parse(fs.readFileSync(path.join(__dirname, "data/mock-nws-alerts.json"), "utf-8"))
+).features.map((feature) => NWSFeatureSchema.parse(feature));
 
 // Shift every date in the file by the same amount so the newest alert was sent
 // now and the rest keep their timing relative to it (sent earlier, starting
@@ -33,7 +30,7 @@ const offset = Date.now() - Math.max(...features.map(({ properties }) => Date.pa
 function shiftToNow(properties: NWSFeature["properties"]) {
   const shifted: Record<string, unknown> = { ...properties };
   for (const field of DATE_FIELDS) {
-    const value = properties[field];
+    const value = shifted[field];
     if (typeof value === "string") {
       shifted[field] = new Date(Date.parse(value) + offset).toISOString();
     }
@@ -64,9 +61,7 @@ async function seed() {
 
   await cacheZoneGeometries(
     db,
-    alerts
-      .filter(({ geometry }) => !geometry)
-      .flatMap(({ properties }) => (properties.affectedZones as string[] | undefined) ?? [])
+    features.filter(({ geometry }) => !geometry).flatMap(({ properties }) => properties.affectedZoneUrls ?? [])
   );
   console.log("Cached zone outlines into nws_zones.");
 }

@@ -4,101 +4,79 @@ import { deleteObject, getDownloadURL, putFile, ref } from '@react-native-fireba
 import { auth, firestore, storage } from '@/api/firebase';
 import { getPlaceName } from '@/api/location';
 import { encodeGeohash } from '@/lib/geo';
-import { MAX_CONCERNS, type SubmitDuringDisasterReportInput, type SubmitPostDisasterReportInput } from '@/lib/reports';
+import {
+  SubmitDuringDisasterReportInputSchema,
+  SubmitPostDisasterReportInputSchema,
+  type SubmitDuringDisasterReportInput,
+  type SubmitPostDisasterReportInput,
+} from '@/lib/reports';
+import { UserProfileSchema } from '@/lib/users';
 
 // Copied onto reports because other users can't read /users. firestore.rules checks it matches the profile.
 async function getUsername(userId: string): Promise<string> {
   const snapshot = await getDoc(doc(firestore, 'users', userId));
-  const username = (snapshot.data() as { username?: string } | undefined)?.username;
-  if (!username) {
+  const profile = UserProfileSchema.pick({ username: true }).safeParse(snapshot.data());
+  if (!profile.success) {
     throw new Error('Your profile has no username');
   }
-  return username;
+  return profile.data.username;
 }
 
-export async function submitPostDisasterReport(
-  input: SubmitPostDisasterReportInput
-): Promise<string> {
-    const currentUser = auth.currentUser;
-
-    if (!currentUser) {
-      throw new Error('Must be signed in to submit a report');
-    }
-    if (input.userId !== currentUser.uid) {
-      throw new Error('userId does not match the signed-in user');
-    }
-    if (input.concerns.length === 0 || input.concerns.length > MAX_CONCERNS) {
-      throw new Error(`A report must have 1-${MAX_CONCERNS} concerns, got ${input.concerns.length}`);
-    }
-    const concerns = input.concerns.map((c) => {
-      const observedAt = new Date(c.observedAt);
-      if (Number.isNaN(observedAt.getTime())) {
-        throw new Error(`Invalid observedAt for concern ${c.type}: ${c.observedAt}`);
-      }
-      return {
-        type: c.type,
-        ...(c.customLabel !== undefined && { customLabel: c.customLabel }),
-        location: new GeoPoint(c.latitude, c.longitude),
-        locationSource: c.locationSource,
-        observedAt: Timestamp.fromDate(observedAt),
-        observedAtSource: c.observedAtSource,
-        ...(c.damageRating !== undefined && { damageRating: c.damageRating }),
-        ...(c.description !== undefined && { description: c.description }),
-        photoUrls: c.photoUrls.map((p) => ({
-          url: p.url,
-          location: new GeoPoint(p.latitude, p.longitude),
-        })),
-      };
-    });
-    const [first] = input.concerns;
-    if (!first) {
-      throw new Error('A report needs at least one concern');
-    }
-    const placeName = await getPlaceName(first);
-    const ref = await addDoc(collection(firestore, 'reports'), {
-      userId: input.userId,
-      username: await getUsername(input.userId),
-      ...(placeName && { placeName }),
-      disasterType: input.disasterType,
-      createdAt: serverTimestamp(),
-      // Multi-concern reports are placed at their first concern.
-      geohash4: encodeGeohash(first),
-      concerns,
-    });
-  return ref.id;
-}
-
-export async function submitDuringDisasterReport(
-  input: SubmitDuringDisasterReportInput
-): Promise<void> {
+function assertSignedInAs(userId: string) {
   const currentUser = auth.currentUser;
-    if (!currentUser) {
-      throw new Error('Must be signed in to submit a report');
-    }
-    if (input.userId !== currentUser.uid) {
-      throw new Error('userId does not match the signed-in user');
-    }
-  const observedAt = new Date(input.observedAt);
-  if (Number.isNaN(observedAt.getTime())) {
-    throw new Error(`Invalid observedAt: ${input.observedAt}`);
+  if (!currentUser) {
+    throw new Error('Must be signed in to submit a report');
   }
-  const placeName = await getPlaceName(input);
-  await addDoc(collection(firestore, 'reports'), {
-    userId: input.userId,
-    username: await getUsername(input.userId),
+  if (userId !== currentUser.uid) {
+    throw new Error('userId does not match the signed-in user');
+  }
+}
+
+export async function submitPostDisasterReport(input: SubmitPostDisasterReportInput): Promise<string> {
+  const { userId, disasterType, concerns } = SubmitPostDisasterReportInputSchema.parse(input);
+  assertSignedInAs(userId);
+  const [first] = concerns;
+  const placeName = await getPlaceName(first);
+  const report = await addDoc(collection(firestore, 'reports'), {
+    userId,
+    username: await getUsername(userId),
     ...(placeName && { placeName }),
-    disasterType: input.disasterType,
-    location: new GeoPoint(input.latitude, input.longitude),
-    geohash4: encodeGeohash(input),
-    locationSource: input.locationSource,
-    observedAt: Timestamp.fromDate(observedAt),
-    observedAtSource: input.observedAtSource,
-    createdAt: serverTimestamp(), 
-    photos: input.photoUrls.map((p) => ({
-      url: p.url,
-      location: new GeoPoint(p.latitude, p.longitude),
+    disasterType,
+    createdAt: serverTimestamp(),
+    // Multi-concern reports are placed at their first concern.
+    geohash4: encodeGeohash(first),
+    concerns: concerns.map((c) => ({
+      type: c.type,
+      ...(c.customLabel !== undefined && { customLabel: c.customLabel }),
+      location: new GeoPoint(c.latitude, c.longitude),
+      locationSource: c.locationSource,
+      observedAt: Timestamp.fromDate(new Date(c.observedAt)),
+      observedAtSource: c.observedAtSource,
+      ...(c.damageRating !== undefined && { damageRating: c.damageRating }),
+      ...(c.description !== undefined && { description: c.description }),
+      photoUrls: c.photoUrls.map((p) => ({ url: p.url, location: new GeoPoint(p.latitude, p.longitude) })),
     })),
-    ...(input.description !== undefined && { description: input.description }),
+  });
+  return report.id;
+}
+
+export async function submitDuringDisasterReport(input: SubmitDuringDisasterReportInput): Promise<void> {
+  const report = SubmitDuringDisasterReportInputSchema.parse(input);
+  assertSignedInAs(report.userId);
+  const placeName = await getPlaceName(report);
+  await addDoc(collection(firestore, 'reports'), {
+    userId: report.userId,
+    username: await getUsername(report.userId),
+    ...(placeName && { placeName }),
+    disasterType: report.disasterType,
+    location: new GeoPoint(report.latitude, report.longitude),
+    geohash4: encodeGeohash(report),
+    locationSource: report.locationSource,
+    observedAt: Timestamp.fromDate(new Date(report.observedAt)),
+    observedAtSource: report.observedAtSource,
+    createdAt: serverTimestamp(),
+    photos: report.photoUrls.map((p) => ({ url: p.url, location: new GeoPoint(p.latitude, p.longitude) })),
+    ...(report.description !== undefined && { description: report.description }),
   });
 }
 

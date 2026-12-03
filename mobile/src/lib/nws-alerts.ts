@@ -1,24 +1,45 @@
+import { z } from 'zod';
+
 import { parseHazardZoneGeometry, type HazardPolygon } from '@/lib/hazard-zones';
 
-export type NwsAlert = {
-  id: string;
-  polygons: HazardPolygon[];
-  event: string;
-  messageType: string;
-  severity: string;
-  sent: string;
-  areaDesc?: string;
-  effective?: string;
-  onset?: string;
-  ends?: string;
-  expires?: string;
-  description?: string;
-  instruction?: string;
-  affectedZones?: string[];
-  references?: { identifier: string }[];
-};
+// The NWS API sends null for fields it has no value for.
+const OptionalString = z
+  .string()
+  .nullish()
+  .transform((value) => value ?? undefined);
 
-export type NwsAlertDoc = Omit<NwsAlert, 'id' | 'polygons'> & { geometry?: string | null };
+/** An `nws_alerts/{id}` document: the NWS alert's properties, plus its geometry as a GeoJSON string. */
+export const NwsAlertDocSchema = z.object({
+  event: z.string(),
+  messageType: z.string(),
+  severity: z.string(),
+  sent: z.string(),
+  areaDesc: OptionalString,
+  effective: OptionalString,
+  onset: OptionalString,
+  ends: OptionalString,
+  expires: OptionalString,
+  description: OptionalString,
+  instruction: OptionalString,
+  // NWS zone URLs, used for the outline when the alert has no geometry of its own.
+  affectedZoneUrls: z.array(z.string()).optional(),
+  // Earlier messages this one updates or cancels.
+  references: z.array(z.object({ identifier: z.string() })).optional(),
+  geometry: z.string().nullish(),
+});
+export type NwsAlertDoc = z.infer<typeof NwsAlertDocSchema>;
+
+export type NwsAlert = Omit<NwsAlertDoc, 'geometry'> & { id: string; polygons: HazardPolygon[] };
+
+/** An `nws_zones/{id}` document, written by firebase/functions/src/nwsZones.ts. */
+export const NwsZoneDocSchema = z.object({ geometry: z.string() });
+
+/** The raw `nws_alerts` documents that match the schema; the rest are skipped. */
+export const parseNwsAlertDocs = (docs: { id: string; data: unknown }[]) =>
+  docs.flatMap(({ id, data }) => {
+    const alert = NwsAlertDocSchema.safeParse(data);
+    return alert.success ? [{ id, data: alert.data }] : [];
+  });
 
 /** None if the geometry is missing or malformed. */
 export function parsePolygons(geometry: string | null | undefined): HazardPolygon[] {
@@ -44,8 +65,8 @@ export function zoneDocId(zoneUrl: string): string | undefined {
   return path?.replace(/\/+$/, '').replace(/\//g, '_');
 }
 
-export const zoneIdsOf = (alert: Pick<NwsAlertDoc, 'affectedZones'>) =>
-  (alert.affectedZones ?? []).map(zoneDocId).filter((id): id is string => !!id);
+export const zoneIdsOf = (alert: Pick<NwsAlertDoc, 'affectedZoneUrls'>) =>
+  (alert.affectedZoneUrls ?? []).map(zoneDocId).filter((id): id is string => !!id);
 
 /**
  * Alerts from `nws_alerts` documents. Most Flood Watches have no geometry of their own, so they're drawn from their

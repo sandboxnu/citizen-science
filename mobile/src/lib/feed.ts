@@ -1,7 +1,13 @@
-import type { LatLng } from '@/lib/geo';
-import { ConcernType, isConcernType, type DisasterType } from '@/lib/reports';
+import { z } from 'zod';
 
-type TimestampLike = { toDate(): Date; toMillis(): number };
+import type { LatLng } from '@/lib/geo';
+import { ConcernType, DamageRatingSchema, DisasterTypeSchema, isConcernType, type DisasterType } from '@/lib/reports';
+
+export const TimestampSchema = z.custom<{ toDate(): Date; toMillis(): number }>(
+  (value) =>
+    typeof (value as { toDate?: unknown } | null)?.toDate === 'function' &&
+    typeof (value as { toMillis?: unknown } | null)?.toMillis === 'function',
+);
 
 export type FeedSlide = {
   key: string;
@@ -23,35 +29,48 @@ export type FeedPost = {
   slides: FeedSlide[];
 };
 
-type GeoPointDoc = { latitude: number; longitude: number };
-type PhotoDoc = { url: string };
-type ConcernDoc = {
-  type: string;
-  customLabel?: string;
-  location: GeoPointDoc;
-  damageRating: number;
-  description?: string;
-  photoUrls: PhotoDoc[];
-};
-export type ReportDoc = {
-  userId: string;
-  disasterType: DisasterType;
-  createdAt?: TimestampLike | null;
-  geohash4?: string;
-  username?: string;
-  placeName?: string;
-  concerns?: ConcernDoc[];
-  location?: GeoPointDoc;
-  photos?: PhotoDoc[];
-  description?: string;
-};
+const GeoPointDocSchema = z.object({ latitude: z.number(), longitude: z.number() });
+const FirstConcernLocationSchema = z.object({ location: GeoPointDocSchema });
+const PhotoDocSchema = z.object({ url: z.string() });
+
+// `type` stays a plain string: types this app version doesn't know still show, as Other.
+const ConcernDocSchema = z.object({
+  type: z.string(),
+  customLabel: z.string().optional(),
+  location: GeoPointDocSchema.optional(),
+  // An out-of-range rating is dropped, so the post still shows without a severity tag.
+  damageRating: DamageRatingSchema.optional().catch(undefined),
+  description: z.string().optional(),
+  photoUrls: z.array(PhotoDocSchema),
+});
+
+/** A `reports/{id}` document as the feed reads it. */
+export const ReportDocSchema = z
+  .object({
+    userId: z.string(),
+    disasterType: DisasterTypeSchema,
+    createdAt: TimestampSchema.nullish(),
+    username: z.string().optional(),
+    placeName: z.string().optional(),
+    concerns: z.array(z.unknown()).optional(),
+    location: GeoPointDocSchema.optional(),
+    photos: z.array(PhotoDocSchema).optional(),
+    description: z.string().optional(),
+  })
+  .transform(({ concerns, ...doc }) => ({
+    ...doc,
+    // Read before filtering, so a malformed first concern still places the report where `geohash4` did on submit.
+    firstConcernLocation: concerns && FirstConcernLocationSchema.safeParse(concerns[0]).data?.location,
+    // Reports from before the rules checked each concern can have malformed ones; drop those, keep the rest.
+    concerns: concerns?.flatMap((concern) => ConcernDocSchema.safeParse(concern).data ?? []),
+  }));
+export type ReportDoc = z.infer<typeof ReportDocSchema>;
 
 // Post-disaster reports become one slide per (concern, photo) so each photo shows its own evidence tags and caption.
 function toSlides(id: string, data: ReportDoc): FeedSlide[] {
   if (data.concerns) {
-    // Reports from before the rules checked each concern can be malformed; skip those rather than fail the page.
     return data.concerns.flatMap((concern, ci) =>
-      (concern?.photoUrls ?? []).map((photo, pi) => ({
+      concern.photoUrls.map((photo, pi) => ({
         key: `${id}-${ci}-${pi}`,
         photoUrl: photo.url,
         // Types this app version doesn't know show as Other with the raw value.
@@ -71,8 +90,7 @@ function toSlides(id: string, data: ReportDoc): FeedSlide[] {
 }
 
 export function toFeedPost(id: string, data: ReportDoc): FeedPost {
-  // Post-disaster reports are placed by their first concern, matching how `geohash4` is chosen on submit.
-  const point = data.location ?? data.concerns?.[0]?.location;
+  const point = data.location ?? data.firstConcernLocation;
   return {
     id,
     userId: data.userId,
