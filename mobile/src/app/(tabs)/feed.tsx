@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +16,12 @@ export default function FeedScreen() {
   const { user } = useAuth();
   const { posts, status, hasMore, loadMore, refresh } = useFeed(user?.uid);
   const [query, setQuery] = useState('');
+
+  const { submittedAt } = useLocalSearchParams<{ submittedAt?: string }>();
+
+  useEffect(() => {
+    if (submittedAt) refresh();
+  }, [submittedAt, refresh]);
 
   if (status === 'loading') {
     return (

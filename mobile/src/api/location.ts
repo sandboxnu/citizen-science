@@ -3,8 +3,7 @@ import * as Location from 'expo-location';
 import { MOCK_USER_LOCATION } from '@/constants/mock-location';
 import type { LatLng } from '@/lib/geo';
 
-// Called once on submit and stored on the report: the device geocoder is rate-limited, so the feed can't geocode
-// every post on load.
+// Stored on the report at submit: the device geocoder is rate-limited, so the feed can't geocode every post on load.
 export async function getPlaceName(point: LatLng): Promise<string | undefined> {
   try {
     const [address] = await Location.reverseGeocodeAsync(point);

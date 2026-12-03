@@ -67,7 +67,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <AuthSheet heading="Welcome back" headingSize={24} sheetRatio={0.51}>
+    <AuthSheet heading="Welcome back" sheetRatio={0.51}>
       <UsernameField
         required
         placeholder="Enter your username or email"
