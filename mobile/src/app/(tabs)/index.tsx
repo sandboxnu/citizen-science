@@ -23,7 +23,6 @@ import { useNwsAlerts } from '@/hooks/use-nws-alerts';
 import type { PinnedPlace, PlaceResult } from '@/lib/map-search';
 import type { NwsAlert } from '@/lib/nws-alerts';
 import { DEFAULT_TIMEFRAME, isInTimeframe, type Timeframe } from '@/lib/timeframe';
-import { StartReport } from '@/components/start-report';
 import { ACTIVE_DURATION_MS, RecenterButton } from '@/components/recenter-button';
 
 const DEFAULT_REGION = {
@@ -218,7 +217,6 @@ export default function MapScreen() {
         )}
       </SafeAreaView>
 
-      <StartReport onOpen={() => console.log('Start Report pressed')} />
       <RecenterButton onRecenter={() => recenterMap()} />
 
       <AlertSheet alert={selectedAlert} onClose={() => setSelectedAlert(null)} />

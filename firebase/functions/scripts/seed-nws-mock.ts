@@ -4,6 +4,7 @@ import * as fs from "fs";
 import { assertEmulatorRunning } from "./emulator";
 import { NWSFeatureSchema, NWSResponseSchema, type NWSFeature } from "../src/nwsAlerts";
 import { cacheZoneGeometries } from "../src/nwsZones";
+import { generateUsAlerts } from "./mock-us-alerts";
 
 // Points to local emulator — do not change
 process.env.FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080";
@@ -41,7 +42,12 @@ function shiftToNow(properties: NWSFeature["properties"]) {
 async function seed() {
   await assertEmulatorRunning();
 
-  const alerts = features.map(({ geometry, properties }) => ({ geometry, properties: shiftToNow(properties) }));
+  // The generated US-wide alerts (including Boston's) are already timed relative to now.
+  const generated = generateUsAlerts().map((feature) => NWSFeatureSchema.parse(feature));
+  const alerts = [
+    ...features.map(({ geometry, properties }) => ({ geometry, properties: shiftToNow(properties) })),
+    ...generated,
+  ];
 
   await db.recursiveDelete(db.collection("nws_alerts"));
 
@@ -50,7 +56,8 @@ async function seed() {
     const batch = db.batch();
     for (const { geometry, properties } of alerts.slice(i, i + 500)) {
       batch.set(db.collection("nws_alerts").doc(String(properties.id)), {
-        ...properties,
+        // Generated alerts without zones parse to affectedZoneUrls: undefined, which Firestore rejects.
+        ...Object.fromEntries(Object.entries(properties).filter(([, value]) => value !== undefined)),
         geometry: geometry ? JSON.stringify(geometry) : null,
         ingestedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
@@ -61,7 +68,9 @@ async function seed() {
 
   await cacheZoneGeometries(
     db,
-    features.filter(({ geometry }) => !geometry).flatMap(({ properties }) => properties.affectedZoneUrls ?? [])
+    [...features, ...generated]
+      .filter(({ geometry }) => !geometry)
+      .flatMap(({ properties }) => properties.affectedZoneUrls ?? [])
   );
   console.log("Cached zone outlines into nws_zones.");
 }

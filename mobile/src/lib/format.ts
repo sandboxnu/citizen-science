@@ -1,7 +1,7 @@
 import type { Coordinates } from '@/lib/photo-metadata';
 
 export const formatCoordinates = ({ latitude, longitude }: Coordinates) =>
-  `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+  `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
 
 // e.g. "Nov. 12, 05:43 PM" (May is already short, so it gets no period).
 export const formatTime = (date: Date) => {

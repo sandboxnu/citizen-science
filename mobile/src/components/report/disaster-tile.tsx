@@ -1,7 +1,7 @@
 import { Image, type ImageSource } from 'expo-image';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 
 type DisasterTileProps = {
   label: string;
@@ -22,9 +22,9 @@ export function DisasterTile({ label, icon, selected, onPress }: DisasterTilePro
         source={icon}
         style={styles.icon}
         contentFit="contain"
-        tintColor={selected ? ReportColors.tileSelectedText : ReportColors.tileIcon}
+        tintColor={Palette.text.neutral.dark}
       />
-      <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{label}</Text>
+      <Text style={styles.tileText}>{label}</Text>
     </Pressable>
   );
 }
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     height: 96,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.one,
+    gap: Spacing.two,
     borderWidth: BorderWidth.default,
     borderRadius: 8,
     borderColor: ReportColors.tileBorder,
@@ -48,7 +48,6 @@ const styles = StyleSheet.create({
   tileText: {
     fontFamily: FontFamily.regular,
     fontSize: 14,
-    color: ReportColors.tileText,
+    color: Palette.text.neutral.dark,
   },
-  tileTextSelected: { color: ReportColors.tileSelectedText },
 });

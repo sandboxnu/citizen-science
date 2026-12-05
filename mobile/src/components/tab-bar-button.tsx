@@ -3,7 +3,7 @@ import type { TabTriggerSlotProps } from 'expo-router/ui';
 import type { ComponentRef, Ref } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FontFamily, NavBarColors, Spacing } from '@/constants/theme';
+import { FontFamily, NavBarColors, Palette, Spacing } from '@/constants/theme';
 
 // expo-router types the slot ref as RefAttributes<View>, which no longer matches Pressable's
 // ref now that View is a function component, so swap in Pressable's own ref type.
@@ -71,6 +71,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: NavBarColors.action,
+    backgroundColor: Palette.brand.primary.default,
   },
 });

@@ -2,7 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { BorderWidth, FontFamily, Palette, ReportColors, Spacing } from '@/constants/theme';
 import { concernLabel, type ConcernType } from '@/lib/reports';
 
 export type EvidenceOption = {
@@ -34,7 +34,7 @@ export function EvidenceRow({ option, selected, showDivider, onPress }: Evidence
         source={option.icon}
         style={styles.icon}
         contentFit="contain"
-        tintColor={selected ? ReportColors.tileSelectedText : ReportColors.text}
+        tintColor={Palette.text.neutral.dark}
       />
     </Pressable>
   );
@@ -51,7 +51,7 @@ export function AddEvidenceRow({ title, onPress }: { title: string; onPress: () 
       <SymbolView
         name={{ ios: 'plus', android: 'add', web: 'add' }}
         size={20}
-        tintColor={ReportColors.tileSelectedText}
+        tintColor={Palette.text.neutral.dark}
       />
     </Pressable>
   );
@@ -69,7 +69,7 @@ export function SelectedEvidenceCard({ title, onRemove }: { title: string; onRem
         <SymbolView
           name={{ ios: 'trash', android: 'delete', web: 'delete' }}
           size={20}
-          tintColor={ReportColors.tileSelectedText}
+          tintColor={Palette.text.neutral.dark}
         />
       </Pressable>
     </View>
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   evidenceTitle: {
     fontFamily: FontFamily.regular,
     fontSize: 14,
-    color: ReportColors.tileSelectedText,
+    color: Palette.text.neutral.dark,
   },
   evidenceDescription: {
     fontFamily: FontFamily.regular,
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   addEvidenceText: {
     fontFamily: FontFamily.regular,
     fontSize: 16,
-    color: ReportColors.tileSelectedText,
+    color: Palette.text.neutral.dark,
   },
   selectedEvidenceCard: {
     flexDirection: 'row',
@@ -121,6 +121,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FontFamily.regular,
     fontSize: 16,
-    color: ReportColors.tileSelectedText,
+    color: Palette.text.neutral.dark,
   },
 });

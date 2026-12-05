@@ -193,13 +193,13 @@ export default function ReportScreen() {
 
   const hasProgress = disasterType !== null || evidence.length > 0;
 
-  const handleCancel = () => {
-    if (hasProgress) setShowDeleteModal(true);
-  };
-
   const handleClose = () => {
-    if (hasProgress) setShowDeleteModal(true);
-    else router.navigate('/');
+    if (hasProgress) {
+      setShowDeleteModal(true);
+    } else {
+      resetReport();
+      router.navigate('/');
+    }
   };
 
   const handleDeleteReport = () => {
@@ -295,7 +295,7 @@ export default function ReportScreen() {
   const handleSuccessDone = () => {
     setSubmitted(false);
     resetReport();
-    router.navigate('/');
+    router.navigate({ pathname: '/feed', params: { submittedAt: String(Date.now()) } });
   };
 
   const deleteModal = (
@@ -580,7 +580,7 @@ export default function ReportScreen() {
       </ScrollView>
 
       <View style={styles.actions}>
-        <Pressable style={[styles.button, styles.cancelButton]} onPress={handleCancel} accessibilityRole="button">
+        <Pressable style={[styles.button, styles.cancelButton]} onPress={handleClose} accessibilityRole="button">
           <Text style={[styles.buttonText, styles.cancelText]}>Cancel</Text>
         </Pressable>
         <Pressable
