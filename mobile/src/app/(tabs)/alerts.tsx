@@ -52,6 +52,10 @@ export default function AlertsScreen() {
     }
   };
 
+  const markAllRead = () => {
+    alerts.forEach((alert) => markRead(alert.id));
+  }
+
   const unreadAlerts = useMemo(() => alerts.filter((alert) => !readIds.has(alert.id)), [alerts, readIds]);
   const visibleAlerts = activeTab === 'all' ? alerts : unreadAlerts;
 
@@ -64,6 +68,7 @@ export default function AlertsScreen() {
             onTabChange={onTabChange}
             allCount={alerts.length}
             unreadCount={unreadAlerts.length}
+            onMarkAllRead={markAllRead}
           />
           {visibleAlerts.length === 0 ? (
             <View style={styles.empty}>
