@@ -1,49 +1,44 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
+import { AlertSheet } from '@/components/alert-sheet';
 import { AlertItem } from '@/components/alerts/alert-item';
 import { ThemedView } from '@/components/themed-view';
 import { FontFamily, Palette, Spacing } from '@/constants/theme';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
 import { useNow } from '@/hooks/use-now';
 import { useNwsAlerts } from '@/hooks/use-nws-alerts';
-import { getLocationAlerts } from '@/lib/location-alerts';
+import { useReadAlerts } from '@/hooks/use-read-alerts';
+import { getLocationAlerts, type LocationAlert } from '@/lib/location-alerts';
+import type { NwsAlert } from '@/lib/nws-alerts';
 
 const CLOCK_TICK_MS = 60 * 1000;
-
-const activeFloodingAlerts = [
-  {
-    type: 'flood',
-    read: true,
-    startDate: '2026-11-15T20:30:33.196Z',
-    endDate: '2026-11-15T20:30:33.196Z',
-    title: '',
-    message: '',
-  },
-  {
-    type: 'flood',
-    read: true,
-    startDate: '2026-11-04T20:30:33.196Z',
-    endDate: '2026-11-15T20:30:33.196Z',
-    title: '',
-    message: '',
-  },
-] as const;
 
 export default function AlertsScreen() {
   const { alerts: nwsAlerts } = useNwsAlerts({ includeInactive: true });
   const now = useNow(CLOCK_TICK_MS);
+  const router = useRouter();
+  const [selectedAlert, setSelectedAlert] = useState<NwsAlert | null>(null);
+  const { readIds, markRead } = useReadAlerts();
 
   const alerts = useMemo(
-    () => [
-      ...activeFloodingAlerts.map((alert) => ({ ...alert, id: `mock-${alert.startDate}` })),
-      ...getLocationAlerts(nwsAlerts, MOCK_USER_LOCATION, MOCK_LOCATION_ACCURACY_METERS, now).map(
-        ({ id, type, startDate, endDate }) => ({ id, type, startDate, endDate, read: false, title: '', message: '' })
+    () =>
+      getLocationAlerts(nwsAlerts, MOCK_USER_LOCATION, MOCK_LOCATION_ACCURACY_METERS, now).sort(
+        (a, b) => Date.parse(b.startDate) - Date.parse(a.startDate)
       ),
-    ].sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime()),
     [nwsAlerts, now]
   );
+
+  const onPressAlert = ({ id, type, alert }: LocationAlert) => {
+    markRead(id);
+    if (type === 'boundary') {
+      router.navigate('/report');
+    } else {
+      setSelectedAlert(alert);
+    }
+  };
 
   return (
     <ThemedView style={styles.container}>
@@ -55,16 +50,16 @@ export default function AlertsScreen() {
               <AlertItem
                 key={alert.id}
                 type={alert.type}
-                read={alert.read}
+                read={readIds.has(alert.id)}
                 startDate={alert.startDate}
                 endDate={alert.endDate}
-                title={alert.title}
-                message={alert.message}
+                onPress={() => onPressAlert(alert)}
               />
             ))}
           </View>
         </ScrollView>
       </SafeAreaView>
+      <AlertSheet alert={selectedAlert} onClose={() => setSelectedAlert(null)} />
     </ThemedView>
   );
 }
