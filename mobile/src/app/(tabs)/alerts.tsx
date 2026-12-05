@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 
 import { AlertSheet } from '@/components/alert-sheet';
 import { AlertItem } from '@/components/alerts/alert-item';
+import { AlertsHeader, type AlertsTab } from '@/components/alerts/alerts-header';
 import { ThemedView } from '@/components/themed-view';
-import { FontFamily, Palette, Spacing } from '@/constants/theme';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Palette, Spacing } from '@/constants/theme';
 import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/mock-location';
 import { useNow } from '@/hooks/use-now';
 import { useNwsAlerts } from '@/hooks/use-nws-alerts';
@@ -22,6 +24,7 @@ export default function AlertsScreen() {
   const router = useRouter();
   const [selectedAlert, setSelectedAlert] = useState<NwsAlert | null>(null);
   const { readIds, markRead } = useReadAlerts();
+  const [activeTab, setActiveTab] = useState<AlertsTab>('all');
 
   const alerts = useMemo(
     () =>
@@ -40,23 +43,50 @@ export default function AlertsScreen() {
     }
   };
 
+  const onTabChange = () => {
+    if (activeTab === 'all'){
+      setActiveTab('unread');
+
+    } else {
+      setActiveTab('all');
+    }
+  };
+
+  const unreadAlerts = useMemo(() => alerts.filter((alert) => !readIds.has(alert.id)), [alerts, readIds]);
+  const visibleAlerts = activeTab === 'all' ? alerts : unreadAlerts;
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top']}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={styles.title}>Your Notifications</Text>
-          <View style={styles.list}>
-            {alerts.map((alert) => (
-              <AlertItem
-                key={alert.id}
-                type={alert.type}
-                read={readIds.has(alert.id)}
-                startDate={alert.startDate}
-                endDate={alert.endDate}
-                onPress={() => onPressAlert(alert)}
-              />
-            ))}
-          </View>
+          <AlertsHeader
+            activeTab={activeTab}
+            onTabChange={onTabChange}
+            allCount={alerts.length}
+            unreadCount={unreadAlerts.length}
+          />
+          {visibleAlerts.length === 0 ? (
+            <View style={styles.empty}>
+              {activeTab === 'all' ? (
+                <EmptyState title="There are no alerts yet." body="Alerts will show up here." />
+              ) : (
+                <EmptyState title="You’re all caught!" body="New alerts will appear here." />
+              )}
+            </View>
+          ) : (
+            <View style={styles.list}>
+              {visibleAlerts.map((alert) => (
+                <AlertItem
+                  key={alert.id}
+                  type={alert.type}
+                  read={readIds.has(alert.id)}
+                  startDate={alert.startDate}
+                  endDate={alert.endDate}
+                  onPress={() => onPressAlert(alert)}
+                />
+              ))}
+            </View>
+          )}
         </ScrollView>
       </SafeAreaView>
       <AlertSheet alert={selectedAlert} onClose={() => setSelectedAlert(null)} />
@@ -68,15 +98,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Palette.background.neutral.primary },
   safeArea: { flex: 1 },
   content: {
+    flexGrow: 1,
     paddingTop: Spacing.ten,
     paddingBottom: Spacing.three,
     gap: Spacing.four,
   },
-  title: {
-    paddingHorizontal: Spacing.four,
-    fontFamily: FontFamily.regular,
-    fontSize: 20,
-    color: Palette.brand.primary.default,
-  },
   list: { width: '100%' },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
