@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 
 import { AlertSheet } from '@/components/alert-sheet';
 import { AlertItem } from '@/components/alerts/alert-item';
+import { AlertSection } from '@/components/alerts/alert-section';
 import { AlertsHeader, type AlertsTab } from '@/components/alerts/alerts-header';
 import { ThemedView } from '@/components/themed-view';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -13,6 +14,7 @@ import { MOCK_LOCATION_ACCURACY_METERS, MOCK_USER_LOCATION } from '@/constants/m
 import { useNow } from '@/hooks/use-now';
 import { useNwsAlerts } from '@/hooks/use-nws-alerts';
 import { useReadAlerts } from '@/hooks/use-read-alerts';
+import { ALERT_SECTION_LABELS, groupAlertsBySection } from '@/lib/alert-sections';
 import { getLocationAlerts, type LocationAlert } from '@/lib/location-alerts';
 import type { NwsAlert } from '@/lib/nws-alerts';
 
@@ -58,6 +60,7 @@ export default function AlertsScreen() {
 
   const unreadAlerts = useMemo(() => alerts.filter((alert) => !readIds.has(alert.id)), [alerts, readIds]);
   const visibleAlerts = activeTab === 'all' ? alerts : unreadAlerts;
+  const sections = useMemo(() => groupAlertsBySection(visibleAlerts, now), [visibleAlerts, now]);
 
   return (
     <ThemedView style={styles.container}>
@@ -79,16 +82,21 @@ export default function AlertsScreen() {
               )}
             </View>
           ) : (
-            <View style={styles.list}>
-              {visibleAlerts.map((alert) => (
-                <AlertItem
-                  key={alert.id}
-                  type={alert.type}
-                  read={readIds.has(alert.id)}
-                  startDate={alert.startDate}
-                  endDate={alert.endDate}
-                  onPress={() => onPressAlert(alert)}
-                />
+            <View style={styles.sections}>
+              {sections.map((section) => (
+                <AlertSection key={section.key} title={ALERT_SECTION_LABELS[section.key]}>
+                  {section.items.map((alert, index) => (
+                    <AlertItem
+                      key={alert.id}
+                      type={alert.type}
+                      read={readIds.has(alert.id)}
+                      startDate={alert.startDate}
+                      endDate={alert.endDate}
+                      divider={index < section.items.length - 1}
+                      onPress={() => onPressAlert(alert)}
+                    />
+                  ))}
+                </AlertSection>
               ))}
             </View>
           )}
@@ -108,6 +116,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.three,
     gap: Spacing.four,
   },
-  list: { width: '100%' },
+  sections: { width: '100%', gap: Spacing.two },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });
