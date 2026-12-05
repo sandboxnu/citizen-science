@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FeedEmptyState } from '@/components/feed/feed-empty-state';
+import { EmptyState } from '@/components/ui/empty-state';
 import { FeedPost } from '@/components/feed/feed-post';
 import { FeedSeparator } from '@/components/feed/feed-separator';
 import { SearchBar } from '@/components/ui/search-bar';
@@ -41,9 +41,9 @@ export default function FeedScreen() {
           refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}
           ListEmptyComponent={
             status === 'error' ? (
-              <FeedEmptyState title="Couldn't load posts." body="Pull down to try again." />
+              <EmptyState title="Couldn't load posts." body="Pull down to try again." />
             ) : (
-              <FeedEmptyState title="There are no posts yet." body="Reports submitted will show up in this feed." />
+              <EmptyState title="There are no posts yet." body="Reports submitted will show up in this feed." />
             )
           }
         />
