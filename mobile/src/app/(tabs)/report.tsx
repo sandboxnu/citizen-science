@@ -194,8 +194,12 @@ export default function ReportScreen() {
   const hasProgress = disasterType !== null || evidence.length > 0;
 
   const handleClose = () => {
-    if (hasProgress) setShowDeleteModal(true);
-    else router.navigate('/');
+    if (hasProgress) {
+      setShowDeleteModal(true);
+    } else {
+      resetReport();
+      router.navigate('/');
+    }
   };
 
   const handleDeleteReport = () => {
