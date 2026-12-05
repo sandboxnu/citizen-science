@@ -15,6 +15,7 @@ import { Card } from '@/components/ui/card';
 import { EditButton } from '@/components/ui/edit-button';
 import type { EvidenceDetails } from '@/components/report/evidence-details-step';
 import { BorderWidth, FontFamily, ReportColors, Spacing } from '@/constants/theme';
+import { usePlaceName } from '@/hooks/use-place-name';
 import { formatCoordinates, formatTime } from '@/lib/format';
 import { severityLevel } from '@/lib/reports';
 
@@ -37,7 +38,7 @@ type ReportReviewProps = {
 
 const COLUMNS = 3;
 const GRID_GAP = Spacing.three;
-const COLLAPSED_PHOTO_COUNT = 5;
+const COLLAPSED_PHOTO_COUNT = COLUMNS * 2;
 const CARD_INSET = Spacing.four + 1 + Spacing.seven;
 
 export function ReportReview({
@@ -128,6 +129,12 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
   const hiddenCount = Math.max(photos.length - COLLAPSED_PHOTO_COUNT, 0);
   const severity = damageRating ? severityLevel(damageRating) : undefined;
   const trimmedDescription = description.trim();
+  const place = usePlaceName(location);
+  const locationText = !location
+    ? null
+    : place.loading
+      ? 'Finding location…'
+      : (place.name ?? formatCoordinates(location));
 
   return (
     <Card style={styles.card}>
@@ -187,7 +194,7 @@ function EvidenceCard({ item, tileSize, expanded, disabled, onToggle, onEdit }: 
 
           <View style={styles.fields}>
             <View style={styles.fieldRow}>
-              <Field label="Location" value={location ? formatCoordinates(location) : null} />
+              <Field label="Location" value={locationText} />
               <Field label="Time" value={observedAt ? formatTime(observedAt) : null} />
             </View>
             <Field label="Description" value={trimmedDescription || null} />

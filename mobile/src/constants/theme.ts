@@ -30,7 +30,6 @@ export const NavBarColors = {
   border: '#E0E1E6',
   foreground: '#054A91',
   selected: '#DCEBFB',
-  action: '#BFDCF7',
 } as const;
 
 // Flood alert popup palette from the SIGHTLINE Figma handoff.
@@ -82,12 +81,6 @@ export const MapSearchColors = {
   subtle: '#86827D',
   divider: '#EEEEEE',
   action: '#0069D5',
-} as const;
-
-// Start Report button
-export const StartReportColors = {
-  background: '#054A91',
-  text: '#FFFFFF',
 } as const;
 
 // Recenter (my location) map button

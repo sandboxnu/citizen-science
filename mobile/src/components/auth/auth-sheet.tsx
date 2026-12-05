@@ -6,7 +6,6 @@ import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
 
 type AuthSheetProps = {
   heading: string;
-  headingSize?: number;
   // Minimum fraction of the screen height the white sheet takes up; it grows to fit its content.
   sheetRatio?: number;
   children: ReactNode;
@@ -15,7 +14,6 @@ type AuthSheetProps = {
 // Blue hero with the wordmark and a white rounded sheet holding the form.
 export function AuthSheet({
   heading,
-  headingSize = 20,
   sheetRatio = 0.67,
   children,
 }: AuthSheetProps) {
@@ -31,7 +29,7 @@ export function AuthSheet({
 
       <View style={[styles.sheet, { minHeight: `${sheetRatio * 100}%` }]}>
         <View style={styles.form}>
-          <Text style={[styles.heading, { fontSize: headingSize }]}>{heading}</Text>
+          <Text style={styles.heading}>{heading}</Text>
           {children}
         </View>
       </View>
@@ -68,6 +66,7 @@ const styles = StyleSheet.create({
   heading: {
     color: AuthColors.primary,
     fontFamily: FontFamily.semiBold,
+    fontSize: 20,
     marginBottom: Spacing.two,
   },
 });
