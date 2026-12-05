@@ -59,6 +59,16 @@ service cloud.firestore {
         && request.resource.data.email is string && request.resource.data.email.size() <= 320;
 
       allow delete: if false;
+
+      // Alerts the user has opened, keyed by the alert list's id. Only the owner reads or marks them.
+      match /readAlerts/{alertId} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['readAt'])
+          && request.resource.data.readAt == request.time;
+        allow delete: if false;
+      }
     }
 
     // Username -> email lookup so signed-out users can sign in by username.
