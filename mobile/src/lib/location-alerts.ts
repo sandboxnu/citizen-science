@@ -1,7 +1,10 @@
+import { METERS_PER_MILE } from '@/lib/geo';
 import { isLocationInHazardZone, type LatLng } from '@/lib/hazard-zones';
 import type { NwsAlert } from '@/lib/nws-alerts';
 
 export const INACTIVE_DISASTER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+export const ALERT_RADIUS_MILES = 10;
+export const ALERT_RADIUS_METERS = ALERT_RADIUS_MILES * METERS_PER_MILE;
 
 export type LocationAlert = {
   type: 'flood' | 'boundary';
@@ -47,7 +50,7 @@ export function getLocationAlerts(
     const { start, end, polygons, cancelled } = eventOf(alert, byId);
     if (start === undefined) continue;
     if (end !== undefined && now - end > INACTIVE_DISASTER_WINDOW_MS) continue;
-    if (!isLocationInHazardZone(location, accuracyMeters, polygons)) continue;
+    if (!isLocationInHazardZone(location, accuracyMeters + ALERT_RADIUS_METERS, polygons)) continue;
 
     const dates = {
       alert,
@@ -57,7 +60,8 @@ export function getLocationAlerts(
     if (!cancelled) {
       results.push({ type: 'flood', id: `flood-${alert.id}`, ...dates });
     }
-    if (start <= now && (end === undefined || start <= end)) {
+    const atZone = isLocationInHazardZone(location, accuracyMeters, polygons);
+    if (atZone && start <= now && (end === undefined || start <= end)) {
       results.push({ type: 'boundary', id: `boundary-${alert.id}`, ...dates });
     }
   }

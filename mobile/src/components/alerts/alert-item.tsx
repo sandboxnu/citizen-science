@@ -13,6 +13,7 @@ type AlertItemProps = {
   endDate: string;
   title?: string;
   message?: string;
+  divider?: boolean;
   onPress?: () => void;
 };
 
@@ -31,7 +32,16 @@ const VARIANTS = {
   },
 } as const;
 
-export function AlertItem({ type, read = false, startDate, endDate, title, message, onPress }: AlertItemProps) {
+export function AlertItem({
+  type,
+  read = false,
+  startDate,
+  endDate,
+  title,
+  message,
+  divider = true,
+  onPress,
+}: AlertItemProps) {
   const variant = VARIANTS[type];
   const start = formatDate(new Date(startDate));
   const end = formatDate(new Date(endDate));
@@ -45,7 +55,7 @@ export function AlertItem({ type, read = false, startDate, endDate, title, messa
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.row, read && styles.read]}>
+      style={[styles.row, divider && styles.divider, !read && styles.unread]}>
       <View style={styles.iconBox}>
         <Image source={variant.icon} style={styles.icon} />
       </View>
@@ -72,10 +82,12 @@ const styles = StyleSheet.create({
     paddingRight: Spacing.four,
     paddingVertical: Spacing.three,
     backgroundColor: Palette.background.neutral.primary,
+  },
+  divider: {
     borderBottomWidth: BorderWidth.default,
     borderBottomColor: Palette.background.neutral.disabled,
   },
-  read: { backgroundColor: Palette.brand.secondary.accent },
+  unread: { backgroundColor: Palette.brand.secondary.accent },
   iconBox: {
     width: 50,
     height: 50,
