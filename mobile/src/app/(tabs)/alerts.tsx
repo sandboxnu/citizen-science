@@ -45,15 +45,6 @@ export default function AlertsScreen() {
     }
   };
 
-  const onTabChange = () => {
-    if (activeTab === 'all'){
-      setActiveTab('unread');
-
-    } else {
-      setActiveTab('all');
-    }
-  };
-
   const markAllRead = () => {
     alerts.forEach((alert) => markRead(alert.id));
   }
@@ -68,7 +59,7 @@ export default function AlertsScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <AlertsHeader
             activeTab={activeTab}
-            onTabChange={onTabChange}
+            onTabChange={setActiveTab}
             allCount={alerts.length}
             unreadCount={unreadAlerts.length}
             onMarkAllRead={markAllRead}
