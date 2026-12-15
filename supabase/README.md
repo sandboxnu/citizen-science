@@ -5,8 +5,8 @@
 Needs Docker Desktop running.
 
 ```bash
-npm run supabase:start   # local Postgres, Auth, Storage and Edge Functions
-npm run supabase:seed    # test users, feed reports and mock NWS alerts (safe to rerun)
+npm run supabase:start   # local Postgres, Auth, Storage and Edge Functions (npm run dev does this too)
+npm run seed             # test users, feed reports and mock NWS alerts (safe to rerun)
 npm run supabase:reset   # wipe, reapply migrations, reseed
 npm run supabase:stop
 ```

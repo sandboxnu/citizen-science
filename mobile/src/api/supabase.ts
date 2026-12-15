@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
+import Storage from 'expo-sqlite/kv-store';
 import { AppState } from 'react-native';
 
 const LOCAL_PORT = 54421;
@@ -29,7 +30,7 @@ function config(): { url: string; key: string } {
 const { url, key } = config();
 
 export const supabase = createClient(url, key, {
-  auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false },
+  auth: { storage: Storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
 
 AppState.addEventListener('change', (state) => {

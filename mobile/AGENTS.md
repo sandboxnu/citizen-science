@@ -4,8 +4,8 @@ Read the exact versioned docs at https://docs.expo.dev/versions/v58.0.0/ before 
 
 # How this app is organized
 
-Sightline is an Expo / React Native app backed by Firebase. These are the conventions the codebase follows; keep new
-code consistent with them.
+Sightline is an Expo / React Native app backed by Supabase (`supabase/` at the repo root). These are the conventions
+the codebase follows; keep new code consistent with them.
 
 ## Where code goes (`src/`)
 
@@ -15,13 +15,13 @@ code consistent with them.
 | `components/ui/` | The design system: generic UI matching the Figma library. Its Storybook stories are in `components/ui/stories/` | Anything that knows about floods, reports or users |
 | `components/<feature>/` | Components for one part of the app (`feed/`, `report/`, `profile/`, `auth/`) | Generic UI that other features could reuse (move it to `ui/`) |
 | `hooks/` | React hooks, one per file (`use-feed.ts`) | Hooks defined inside components or `lib/` |
-| `api/` | Everything with side effects: Firebase reads and writes, network, device services (location, geocoding, place search) | Pure logic |
+| `api/` | Everything with side effects: Supabase queries, RPCs, Storage and Realtime, network, device services (location, geocoding, place search) | Pure logic |
 | `context/` | React context providers | Hooks (the matching hook goes in `hooks/`) |
-| `lib/` | Plain TypeScript: types, enums, conversions, math. No Firebase, Expo or React imports (type-only imports are fine) | Anything that calls a service or renders |
+| `lib/` | Plain TypeScript: types, enums, conversions, math. No Supabase, Expo or React imports (type-only imports are fine) | Anything that calls a service or renders |
 | `constants/` | Theme tokens and app-wide constants | |
 
 The split matters because `lib/` stays easy to test and reuse: `api/feed.ts` fetches and pages, and `lib/feed.ts`
-turns documents into posts. When a file mixes the two, split it the same way (`lib/x.ts` + `api/x.ts`).
+turns rows into posts. When a file mixes the two, split it the same way (`lib/x.ts` + `api/x.ts`).
 
 ## Design system
 
@@ -70,34 +70,35 @@ turns documents into posts. When a file mixes the two, split it the same way (`l
   own file. Tiny helpers used by one component stay next to it.
 - **Name files in kebab-case** after their main export (`bottom-sheet.tsx` → `BottomSheet`). Use names other teams
   would recognize: `BottomSheet` rather than `Sheet` or `HalfSheet`.
-- **Use a well-known library over hand-written algorithms** (geohashing uses `ngeohash`). Check that new packages are
-  pure JavaScript; native ones mean everyone has to rebuild the dev client (`npm run ios:setup -- --rebuild`).
+- **Use a well-known library over hand-written algorithms** (geocoding uses `expo-location`). Check that new packages
+  are pure JavaScript; native ones mean everyone has to rebuild the dev client (`npm run rebuild:ios`).
 
 ## Data conventions
 
-- **Check data at the edges with Zod.** Anything the type system can't vouch for goes through a schema: Firestore
-  documents, API responses, `JSON.parse` results, form input, and the payload before a write. Schemas live in `lib/`
-  next to the code that uses them, and types come from them (`type ReportDoc = z.infer<typeof ReportDocSchema>`)
+- **Check data at the edges with Zod.** Anything the type system can't vouch for goes through a schema: Supabase
+  rows and RPC results, API responses, `JSON.parse` results, form input, and the payload before a write. Schemas live
+  in `lib/` next to the code that uses them, and types come from them (`type FeedRow = z.infer<typeof FeedRowSchema>`)
   rather than being written twice. Reads use `safeParse` and skip what doesn't match; writes use `parse`. Don't cast
   with `as`.
 - **Store stable keys, display labels in code.** `ConcernType` values are snake_case keys (`standing_water`); their
   text lives in one map, `CONCERN_LABELS`, so wording can change without migrating data. Free text the user typed
   (custom "Other" evidence) is stored as typed.
-- **Reports carry what the community feed needs**, because other users can't read `/users`:
-  - `username`: copied from the profile
-  - `geohash4`: for the 50-mile radius query
-  - `placeName`: reverse-geocoded once on submit, since the device geocoder is rate-limited
-- **Keep `firebase/firestore.rules` in step with the submit payload.** A field the rules don't allow fails the write,
-  and the rules validate each field's type.
-- **Feed queries page by `createdAt`.** That's why the radius search uses geohash cells with `in` (at most 30 values
-  per query) instead of a geohash range query.
+- **Reports carry what the community feed needs**, because other users can't read `profiles`:
+  - `username`: copied from the profile by `submit_report()`
+  - `place_name`: reverse-geocoded once on submit, since the device geocoder is rate-limited
+- **Writes that span tables go through a database function.** Reports are only created by `submit_report()`, which
+  checks the whole payload in one transaction; the app can't insert into `reports`, `concerns` or `concern_photos`.
+  Keep `api/reports.ts` in step with it.
+- **Row Level Security is the access control.** Every table has RLS on and explicit grants. A new table or column
+  needs a migration with its policy and grant, or the app gets a permission error.
+- **Report photos are private.** Store the Storage path, and create signed URLs when showing them (`api/feed.ts`).
 
 ## Comments
 
 Write as few comments as possible. Clear names and small functions should carry the meaning; add a comment only for
 what the code can't say:
 - where the code differs from Figma
-- external constraints (Firestore limits, rate limits, platform quirks)
+- external constraints (rate limits, platform quirks)
 - non-obvious workarounds
 
 Keep each one short: one line where possible, plain words, no filler. Don't restate the code or the function name,
@@ -106,9 +107,8 @@ don't document obvious props, and don't write comments that only name the matchi
 ## Before you open a PR
 
 - `npm run typecheck` and `npm run lint` in `mobile/` pass, with no new spacing warnings.
-- Check the change in the app: `npm run dev` from the repo root, then `npm run seed:reports` for feed data (see the
-  README). Use the iOS 26.1 simulator; iOS 26.5+ can't reach the Firestore emulator.
-- Known simulator quirks, not app bugs:
-  - The first Firestore request after about a minute idle can stall around 90 seconds.
-  - The dev client's floating gear button can cover a dialog's close button.
+- Check the change in the app: `npm run dev` from the repo root (needs Docker running), and `npm run seed` to reload
+  the test data (see the README).
+- A schema change is a new file in `supabase/migrations/`; see `supabase/README.md`.
+- Known simulator quirk, not an app bug: the dev client's floating gear button can cover a dialog's close button.
 - Changes after review go in PR comments; keep the description for the overall summary.

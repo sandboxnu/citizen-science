@@ -1,10 +1,10 @@
 // Picks the simulator runtime and device type for the app, from `xcrun simctl list runtimes -j` on stdin.
 // Prints "<runtime id> <version> <status> <device type id> <device type name>", or nothing if no usable iOS runtime
 // is installed. <status> is one of:
-//   ok       iOS 18 up to 26.4, or 27 and later
+//   ok       iOS 18 and later
 //   too-old  iOS 16.4 to 17.x: the app runs (16.4 is its minimum), but the team supports 18+
-// It picks the newest "ok" runtime, else the newest "too-old" one. Below 16.4 the app can't install, and on 26.5 to
-// 26.x it can't reach the local Firestore emulator (firebase-ios-sdk#16406), so nothing loads; those are never used.
+// It picks the newest "ok" runtime, else the newest "too-old" one. Below 16.4 the app can't install, so those are never
+// used.
 //
 // With --booted, it reads `xcrun simctl list -j` instead and prints "<udid> <version> <device name>" for a booted
 // iPhone simulator on an "ok" runtime (the newest, if several are booted), or nothing if there isn't one.
@@ -18,6 +18,7 @@ const compareVersions = (a, b) => {
   }
   return 0;
 };
+const isIphone = (deviceType) => /^iPhone \d+/.test(deviceType.name);
 const status = ({ version }) => (compareVersions(version, '18') < 0 ? 'too-old' : 'ok');
 
 const ios = runtimes
@@ -26,7 +27,7 @@ const ios = runtimes
       r.isAvailable &&
       r.platform === 'iOS' &&
       compareVersions(r.version, '16.4') >= 0 &&
-      (compareVersions(r.version, '26.5') < 0 || compareVersions(r.version, '27') >= 0)
+      (r.supportedDeviceTypes ?? []).some(isIphone)
   )
   .sort((a, b) => compareVersions(a.version, b.version));
 
@@ -48,7 +49,7 @@ const runtime = ['ok', 'too-old']
 
 if (runtime) {
   // iPhone 17 Pro if this runtime has it, else the newest iPhone Pro it supports, else any iPhone.
-  const iphones = (runtime.supportedDeviceTypes ?? []).filter((d) => /^iPhone \d+/.test(d.name));
+  const iphones = (runtime.supportedDeviceTypes ?? []).filter(isIphone);
   const generation = (d) => Number(/^iPhone (\d+)/.exec(d.name)[1]);
   const newest = (list) => list.sort((a, b) => generation(a) - generation(b)).at(-1);
   const device =
