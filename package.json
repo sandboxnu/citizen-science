@@ -12,12 +12,17 @@
     "seed:nws-mock": "npm --prefix firebase/functions run seed:nws-mock",
     "seed:clear": "npm --prefix firebase/functions run seed:clear",
     "seed:reports": "npm --prefix firebase/functions run seed:reports",
-    "storybook": "npm --prefix mobile run storybook"
+    "storybook": "npm --prefix mobile run storybook",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:seed": "tsx supabase/scripts/seed.ts",
+    "supabase:reset": "supabase db reset && npm run supabase:seed"
   },
   "devDependencies": {
     "@types/react": "~19.2.4",
     "concurrently": "^9.0.0",
     "supabase": "^3.6.0",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   },
   "dependencies": {
