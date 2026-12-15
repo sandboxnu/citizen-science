@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { generateUsAlerts, type MockFeature } from "../../firebase/functions/scripts/mock-us-alerts";
+import { generateUsAlerts, type MockFeature } from "./mock-us-alerts";
 import { fetchNwsZones, zonesCoveredBy, type NwsFeature } from "../functions/_shared/nws";
 
 type Status = { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
@@ -198,7 +198,7 @@ const MOCK_AREA = "MOCK";
 const DATE_FIELDS = ["sent", "effective", "onset", "expires", "ends"];
 
 function fileAlerts(): MockFeature[] {
-  const file = join(__dirname, "../../firebase/functions/scripts/data/mock-nws-alerts.json");
+  const file = join(__dirname, "data/mock-nws-alerts.json");
   const features: MockFeature[] = JSON.parse(readFileSync(file, "utf8")).features;
   const offset = Date.now() - Math.max(...features.map(({ properties }) => Date.parse(properties.sent)));
   return features.map(({ geometry, properties }) => {

@@ -13,10 +13,18 @@ if (( node_major < 22 )); then
   exit 1
 fi
 
-echo "==> Installing packages (repo root, mobile/, firebase/functions/)"
+echo "==> Installing packages (repo root, mobile/)"
 npm install --no-audit --no-fund
 npm --prefix mobile install --no-audit --no-fund
-npm --prefix firebase/functions install --no-audit --no-fund
+
+if ! docker info >/dev/null 2>&1; then
+  echo "Docker isn't running. Start Docker Desktop, then run this again." >&2
+  exit 1
+fi
+
+echo "==> Starting local Supabase and loading test data"
+npx supabase start
+npm run seed
 
 if [[ "$(uname)" == Darwin ]]; then
   bash mobile/scripts/setup-ios-simulator.sh --setup "$@"
