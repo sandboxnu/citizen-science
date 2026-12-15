@@ -1,24 +1,11 @@
--- Initial schema, ported from firebase/firestore.rules and storage.rules.
---
--- Access model: RLS is on for every table, and anon/authenticated get only the grants listed at the bottom.
--- Reports are written only through submit_report(), so a report, its concerns and photos land in one transaction.
--- NWS data is written only with the service role (the poller and seed scripts).
-
 create extension if not exists postgis with schema extensions;
 
--- Helpers that the Data API must not expose.
 create schema if not exists private;
-
--- ---------------------------------------------------------------------------------------------------------------------
--- Types. Values match the keys the app already uses (mobile/src/lib/reports.ts).
--- ---------------------------------------------------------------------------------------------------------------------
 
 create type public.disaster_type as enum ('flooding', 'earthquake', 'forest_fire');
 
--- Where a location or time came from: the photo's metadata, the device at upload, or the user.
 create type public.value_source as enum ('photo', 'current', 'edited');
 
--- 'during': one observation submitted while the disaster is happening. 'post': up to 20 concerns afterwards.
 create type public.report_kind as enum ('during', 'post');
 
 create type public.concern_type as enum (
@@ -33,11 +20,6 @@ create type public.concern_type as enum (
   'other'
 );
 
--- ---------------------------------------------------------------------------------------------------------------------
--- Users
--- ---------------------------------------------------------------------------------------------------------------------
-
--- Email lives on auth.users. Created by private.handle_new_user() from the sign-up metadata.
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   first_name text not null check (char_length(first_name) between 1 and 100),
@@ -46,7 +28,6 @@ create table public.profiles (
   created_at timestamptz not null default now()
 );
 
--- Replaces the Firestore `usernames` collection: usernames are unique ignoring case.
 create unique index profiles_username_key on public.profiles (lower(username));
 
 alter table public.profiles enable row level security;
@@ -57,8 +38,6 @@ create policy "Users read their own profile" on public.profiles
 create policy "Users update their own profile" on public.profiles
   for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
--- Sign up with supabase.auth.signUp({ options: { data: { first_name, last_name, username } } }).
--- A missing or taken username fails the sign-up, so the app should check is_username_available() first.
 create function private.handle_new_user()
 returns trigger
 language plpgsql
@@ -81,8 +60,6 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
 
--- Lets a signed-out user sign in by username: returns the account's email, or null. One exact username at a time,
--- the same exposure as the Firestore `usernames` lookup.
 create function public.email_for_username(name text)
 returns text
 language sql
@@ -106,7 +83,6 @@ as $$
   select not exists (select 1 from public.profiles p where lower(p.username) = lower(trim(name)));
 $$;
 
--- Alerts a user has opened, keyed by NWS alert id. No foreign key: alerts can be deleted while read state stays.
 create table public.read_alerts (
   user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   alert_id text not null,
@@ -122,21 +98,13 @@ create policy "Users read their own read state" on public.read_alerts
 create policy "Users mark alerts read for themselves" on public.read_alerts
   for insert to authenticated with check (user_id = (select auth.uid()));
 
--- ---------------------------------------------------------------------------------------------------------------------
--- Reports
--- ---------------------------------------------------------------------------------------------------------------------
-
 create table public.reports (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles (id) on delete cascade,
-  -- Copied from the profile at submit, as on Firestore: other users can't read profiles, and an old post keeps the
-  -- name it was posted under.
   username text not null,
   kind public.report_kind not null,
   disaster_type public.disaster_type not null,
-  -- Reverse-geocoded once on submit; the device geocoder is rate-limited.
   place_name text check (char_length(place_name) between 1 and 100),
-  -- Where the report shows in the feed: its first concern's location.
   location extensions.geography (point, 4326) not null,
   created_at timestamptz not null default now()
 );
@@ -144,13 +112,11 @@ create table public.reports (
 create index reports_location_idx on public.reports using gist (location);
 create index reports_created_at_idx on public.reports (created_at desc, id desc);
 
--- A during report has exactly one concern, with no type or damage rating.
 create table public.concerns (
   id uuid primary key default gen_random_uuid(),
   report_id uuid not null references public.reports (id) on delete cascade,
   position smallint not null check (position between 0 and 19),
   type public.concern_type,
-  -- What the user typed for 'other' evidence, stored as typed.
   custom_label text check (char_length(custom_label) between 1 and 100),
   location extensions.geography (point, 4326) not null,
   location_source public.value_source not null,
@@ -166,7 +132,6 @@ create table public.concern_photos (
   id uuid primary key default gen_random_uuid(),
   concern_id uuid not null references public.concerns (id) on delete cascade,
   position smallint not null check (position between 0 and 19),
-  -- Path in the report-photos bucket: {user_id}/{file}.
   storage_path text not null,
   location extensions.geography (point, 4326) not null,
   unique (concern_id, position)
@@ -176,7 +141,6 @@ alter table public.reports enable row level security;
 alter table public.concerns enable row level security;
 alter table public.concern_photos enable row level security;
 
--- Every signed-in user reads every report: they make up the community feed. Reports are immutable.
 create policy "Signed-in users read reports" on public.reports for select to authenticated using (true);
 create policy "Signed-in users read concerns" on public.concerns for select to authenticated using (true);
 create policy "Signed-in users read report photos" on public.concern_photos for select to authenticated using (true);
@@ -198,14 +162,6 @@ begin
 end;
 $$;
 
--- Submits a report with its concerns and photos in one transaction. Photos must already be uploaded to the
--- report-photos bucket under the caller's folder. Returns the new report's id.
---
--- payload: {
---   kind: 'during' | 'post', disaster_type, place_name?,
---   concerns: [{ type?, custom_label?, latitude, longitude, location_source, observed_at, observed_at_source,
---                damage_rating?, description?, photos: [{ storage_path, latitude, longitude }] }]
--- }
 create function public.submit_report(payload jsonb)
 returns uuid
 language plpgsql
@@ -294,8 +250,6 @@ begin
 end;
 $$;
 
--- One page of the community feed: reports within radius_m of (lat, lng), newest first, with their concerns and
--- photos nested. Pass the last row's created_at as `before` for the next page.
 create function public.feed_reports(
   lat double precision,
   lng double precision,
@@ -376,15 +330,6 @@ as $$
   limit least(greatest(page_size, 1), 50);
 $$;
 
--- ---------------------------------------------------------------------------------------------------------------------
--- Map data, written only with the service role. The app reads nws_alerts; nws_zones and nws_alert_zones are the
--- poller's.
---
--- Each poll fetches /alerts/active (one request), downloads outlines for zones not yet in nws_zones, then calls
--- sync_nws_alerts(), which saves the alerts, links them to their zones and marks alerts that left the feed inactive.
--- ---------------------------------------------------------------------------------------------------------------------
-
--- NWS flood alerts. The columns the app filters or shows; the full NWS properties are kept in `properties`.
 create table public.nws_alerts (
   id text primary key,
   event text not null,
@@ -398,17 +343,11 @@ create table public.nws_alerts (
   area_desc text,
   description text,
   instruction text,
-  -- The boundary to draw: NWS's polygon, or for alerts issued by zone (most Flood Watches) their zones merged.
   geometry extensions.geometry (geometry, 4326),
-  -- The event this message belongs to, from its VTEC code (office.phenomenon.significance.number.year, e.g.
-  -- KBOX.FL.W.0012.2026). An alert's updates share it. Null for alerts without VTEC.
   event_key text,
-  -- Earlier messages this one updates or cancels.
   "references" jsonb not null default '[]',
   properties jsonb not null default '{}',
-  -- The state the poller fetched this alert for. Null for seeded mock alerts, so the poller never deactivates them.
   area text,
-  -- False once the alert leaves the NWS feed; kept as history.
   active boolean not null default true,
   ingested_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -417,8 +356,6 @@ create table public.nws_alerts (
 create index nws_alerts_active_idx on public.nws_alerts (area) where active;
 create index nws_alerts_event_key_idx on public.nws_alerts (event_key);
 
--- Outlines of NWS zones, keyed by their API path ("forecast/MAZ015", "county/MAC025"). Zones rarely change, so each
--- is downloaded once. Simplified to ~100 m on save: coastal zones are up to 600 KB at full detail.
 create table public.nws_zones (
   id text primary key,
   name text,
@@ -426,7 +363,6 @@ create table public.nws_zones (
   updated_at timestamptz not null default now()
 );
 
--- Which zones each alert covers (NWS `affectedZones`). An alert's zones never change: updates are new alerts.
 create table public.nws_alert_zones (
   alert_id text not null references public.nws_alerts (id) on delete cascade,
   zone_id text not null references public.nws_zones (id),
@@ -435,8 +371,6 @@ create table public.nws_alert_zones (
 
 create index nws_alert_zones_zone_id_idx on public.nws_alert_zones (zone_id);
 
--- NWS sends Polygon, MultiPolygon or GeometryCollection (coastal zones with islands). Store every boundary as a
--- MultiPolygon so the app parses one shape. The trigger's argument is a simplification tolerance in degrees.
 create function private.to_multipolygon()
 returns trigger
 language plpgsql
@@ -462,12 +396,9 @@ $$;
 
 create trigger nws_alerts_to_multipolygon before insert or update of geometry on public.nws_alerts
   for each row execute function private.to_multipolygon();
--- 0.001 degrees is about 100 m.
 create trigger nws_zones_to_multipolygon before insert or update of geometry on public.nws_zones
   for each row execute function private.to_multipolygon('0.001');
 
--- "/O.EXT.KBOX.FL.W.0012.000000T0000Z-261218T0500Z/" sent in 2026 -> "KBOX.FL.W.0012.2026". Event numbers restart
--- each year, so the year keeps keys unique.
 create function private.vtec_event_key(properties jsonb)
 returns text
 language sql
@@ -482,7 +413,6 @@ as $$
   from (select properties -> 'parameters' -> 'VTEC' ->> 0 as vtec) v;
 $$;
 
--- "https://api.weather.gov/zones/forecast/MAZ015" -> "forecast/MAZ015"
 create function private.nws_zone_id(url text)
 returns text
 language sql
@@ -492,9 +422,6 @@ as $$
   select nullif(trim(trailing '/' from substring(url from '/zones/([^?#]+)')), '');
 $$;
 
--- Saves one poll of /alerts/active for `poll_area` (a state code, or e.g. 'US' for a nationwide poll). `features` is
--- the response's features array. Zones the alerts reference must be saved to nws_zones first; links to zones that
--- are still missing are skipped and counted. Unchanged alerts aren't rewritten, so an idle poll writes nothing.
 create function public.sync_nws_alerts(features jsonb, poll_area text)
 returns jsonb
 language plpgsql
@@ -548,7 +475,6 @@ begin
   cross join lateral jsonb_array_elements_text(coalesce(i.p -> 'affectedZones', '[]')) url
   where not exists (select 1 from public.nws_zones z where z.id = private.nws_zone_id(url));
 
-  -- Alerts issued by zone get their zones' outlines merged, so every alert has a boundary to draw.
   update public.nws_alerts a
   set geometry = zones.geometry
   from (
@@ -583,7 +509,6 @@ alter table public.nws_zones
   add constraint nws_zones_geometry_multipolygon
   check (extensions.st_geometrytype(geometry) = 'ST_MultiPolygon');
 
--- Map queries ("alerts over this point or viewport").
 create index nws_alerts_geometry_idx on public.nws_alerts using gist (geometry);
 create index nws_zones_geometry_idx on public.nws_zones using gist (geometry);
 
@@ -591,38 +516,24 @@ alter table public.nws_alerts enable row level security;
 alter table public.nws_zones enable row level security;
 alter table public.nws_alert_zones enable row level security;
 
--- nws_zones and nws_alert_zones have no policies: only the service role (which bypasses RLS) uses them.
 create policy "Anyone reads NWS alerts" on public.nws_alerts for select to anon, authenticated using (true);
 
--- Live updates for the map's alerts and the alerts page's read state. Realtime applies the same RLS policies.
 alter publication supabase_realtime add table public.nws_alerts, public.read_alerts;
-
--- ---------------------------------------------------------------------------------------------------------------------
--- Storage: report photos at report-photos/{user_id}/{file}
--- ---------------------------------------------------------------------------------------------------------------------
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('report-photos', 'report-photos', false, 20971520, array['image/*']);
 
--- No update policy, so an uploaded photo can't be overwritten and stays the one its report points to.
 create policy "Users upload report photos to their own folder" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'report-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
 
--- Any signed-in user can view report photos, since they appear in the community feed.
 create policy "Signed-in users view report photos" on storage.objects
   for select to authenticated
   using (bucket_id = 'report-photos');
 
--- Lets a failed submission clean up the photos it already uploaded.
 create policy "Users delete their own report photos" on storage.objects
   for delete to authenticated
   using (bucket_id = 'report-photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
-
--- ---------------------------------------------------------------------------------------------------------------------
--- Grants. The hosted project doesn't grant new tables to the Data API automatically, and the local stack does, so
--- start from nothing in both and grant exactly what the app uses. RLS still decides which rows.
--- ---------------------------------------------------------------------------------------------------------------------
 
 revoke all on all tables in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
@@ -644,9 +555,7 @@ grant execute on function public.submit_report(jsonb) to authenticated;
 grant execute on function public.feed_reports(double precision, double precision, double precision, timestamptz, int)
   to authenticated;
 
--- The poller and seed scripts use the service role, which bypasses RLS but still needs table grants.
 grant all on all tables in schema public to service_role;
 grant execute on all functions in schema public to service_role;
--- sync_nws_alerts() runs as the caller and uses the VTEC and zone-id helpers.
 grant usage on schema private to service_role;
 grant execute on function private.vtec_event_key(jsonb), private.nws_zone_id(text) to service_role;

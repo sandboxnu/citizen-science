@@ -1,19 +1,9 @@
-// Seeds the local Supabase stack with test users, feed reports and mock NWS flood alerts, writing through the same
-// paths the app and poller use: Auth sign-up, Storage uploads and submit_report() as each user, and
-// sync_nws_alerts() for alerts. Rerunning replaces the reports and mock alerts.
-//
-// Only ever runs against the local stack (`npx supabase start`). Needs internet for the report photos
-// (picsum.photos) and for the outlines of zones the mock Flood Watches cover (api.weather.gov).
-
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { generateUsAlerts, type MockFeature } from "../../firebase/functions/scripts/mock-us-alerts";
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Local stack
-// ---------------------------------------------------------------------------------------------------------------------
+import { fetchNwsZones, zonesCoveredBy, type NwsFeature } from "../functions/_shared/nws";
 
 type Status = { API_URL: string; PUBLISHABLE_KEY: string; SECRET_KEY: string };
 
@@ -48,10 +38,6 @@ async function call<T>(path: string, init: RequestInit & { token?: string; key?:
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Users
-// ---------------------------------------------------------------------------------------------------------------------
-
 const PASSWORD = "password123";
 const USERS = [
   { username: "floodwatcher", first_name: "Riley", last_name: "Chen" },
@@ -77,10 +63,6 @@ async function ensureUser(user: (typeof USERS)[number]): Promise<SeedUser> {
   });
   return { id: session.user.id, username: user.username, token: session.access_token };
 }
-
-// ---------------------------------------------------------------------------------------------------------------------
-// Reports: 25 within 50 miles of Northeastern, 3 just outside (Portsmouth NH at 53 mi must never show in the feed)
-// ---------------------------------------------------------------------------------------------------------------------
 
 type Place = { name: string; latitude: number; longitude: number };
 
@@ -116,7 +98,7 @@ const CONCERNS: { type: string; custom_label?: string }[] = [
   { type: "power_utility_damage" },
   { type: "submerged_vehicle" },
   { type: "crop_damage" },
-  { type: "other", custom_label: "sinkhole" }, // typed lowercase; the app capitalizes it for display
+  { type: "other", custom_label: "sinkhole" },
 ];
 
 const CAPTIONS = [
@@ -183,7 +165,6 @@ async function submitReport(i: number, place: Place, user: SeedUser, ageMinutes:
     ...at,
   });
 
-  // Every third report is a during-disaster report: one observation, no type or damage rating.
   const during = i % 3 === 2;
   const concernCount = during ? 1 : 1 + (i % 2);
   const concerns = await Promise.all(
@@ -210,21 +191,12 @@ async function submitReport(i: number, place: Place, user: SeedUser, ageMinutes:
       payload: { kind: during ? "during" : "post", disaster_type: "flooding", place_name: place.name, concerns },
     }),
   });
-  // submit_report stamps the server's clock; backdate so the feed has a spread of ages.
   await call(`/rest/v1/reports?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ created_at: observedAt }) });
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Mock NWS alerts
-// ---------------------------------------------------------------------------------------------------------------------
-
-// Mock alerts are saved under this area, so the real poller (MA) never marks them inactive.
 const MOCK_AREA = "MOCK";
-const NWS_HEADERS = { "User-Agent": "(citizen-science-platform, https://github.com/sandboxnu/citizen-science)" };
 const DATE_FIELDS = ["sent", "effective", "onset", "expires", "ends"];
 
-// data/mock-nws-alerts.json is an api.weather.gov/alerts/active response, so real alerts can be pasted in. Every date
-// shifts by the same amount so the newest was sent now and the rest keep their timing relative to it.
 function fileAlerts(): MockFeature[] {
   const file = join(__dirname, "../../firebase/functions/scripts/data/mock-nws-alerts.json");
   const features: MockFeature[] = JSON.parse(readFileSync(file, "utf8")).features;
@@ -239,34 +211,14 @@ function fileAlerts(): MockFeature[] {
   });
 }
 
-const zoneId = (url: string) => url.split("/zones/")[1]?.replace(/\/+$/, "");
+async function cacheZones(features: NwsFeature[]): Promise<number> {
+  const covered = zonesCoveredBy(features);
+  if (covered.size === 0) return 0;
 
-// Same as the poller: download the zones the alerts cover that nws_zones doesn't have yet.
-async function cacheZones(features: MockFeature[]): Promise<number> {
-  const wanted = new Map<string, string>();
-  for (const { properties } of features) {
-    for (const url of (properties.affectedZones as string[] | undefined) ?? []) {
-      const id = zoneId(url);
-      if (id) wanted.set(id, url);
-    }
-  }
-  if (wanted.size === 0) return 0;
-
-  const ids = [...wanted.keys()].map((id) => `"${id}"`).join(",");
-  const cached = await call<{ id: string }[]>(`/rest/v1/nws_zones?select=id&id=in.(${ids})`);
-  const missing = [...wanted].filter(([id]) => !cached.some((z) => z.id === id));
-
-  const zones = [];
-  for (const [id, url] of missing) {
-    try {
-      const response = await fetch(url, { headers: NWS_HEADERS });
-      if (!response.ok) throw new Error(`${response.status}`);
-      const zone = await response.json();
-      zones.push({ id, name: zone.properties?.name ?? null, geometry: zone.geometry });
-    } catch (err) {
-      console.warn(`  Couldn't download zone ${id} (${err}); alerts covering it won't draw it.`);
-    }
-  }
+  const ids = [...covered.keys()].map((id) => `"${id}"`).join(",");
+  const cached = new Set((await call<{ id: string }[]>(`/rest/v1/nws_zones?select=id&id=in.(${ids})`)).map((z) => z.id));
+  const { zones, failed } = await fetchNwsZones([...covered].filter(([id]) => !cached.has(id)));
+  if (failed.length > 0) console.warn(`  Couldn't download zones ${failed.join(", ")}; alerts covering them won't draw them.`);
   if (zones.length > 0) {
     await call("/rest/v1/nws_zones?on_conflict=id", {
       method: "POST",
@@ -276,8 +228,6 @@ async function cacheZones(features: MockFeature[]): Promise<number> {
   }
   return zones.length;
 }
-
-// ---------------------------------------------------------------------------------------------------------------------
 
 async function seed() {
   const users: SeedUser[] = [];
@@ -295,7 +245,7 @@ async function seed() {
   console.log(`Seeded 25 reports within 50 miles of Northeastern and ${FAR.length} outside it.`);
   console.log(`Test users (password "${PASSWORD}"): ${USERS.map((u) => u.username).join(", ")}`);
 
-  const alerts = [...fileAlerts(), ...generateUsAlerts()];
+  const alerts = [...fileAlerts(), ...generateUsAlerts()] as NwsFeature[];
   const zonesDownloaded = await cacheZones(alerts);
   const sync = await call<Record<string, number>>("/rest/v1/rpc/sync_nws_alerts", {
     method: "POST",
