@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 
 export function useReadAlerts() {
   const { user } = useAuth();
-  const userId = user?.uid;
+  const userId = user?.id;
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {

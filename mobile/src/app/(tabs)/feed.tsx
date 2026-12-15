@@ -14,7 +14,7 @@ import { useFeed } from '@/hooks/use-feed';
 
 export default function FeedScreen() {
   const { user } = useAuth();
-  const { posts, status, hasMore, loadMore, refresh } = useFeed(user?.uid);
+  const { posts, status, hasMore, loadMore, refresh } = useFeed(user?.id);
   const [query, setQuery] = useState('');
 
   const { submittedAt } = useLocalSearchParams<{ submittedAt?: string }>();
