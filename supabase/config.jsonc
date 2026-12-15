@@ -494,5 +494,13 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+  "functions": {
+    "poll-nws": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/poll-nws/deno.json",
+      "entrypoint": "./functions/poll-nws/index.ts"
+    }
   }
 }
