@@ -19,7 +19,7 @@ export function useReadAlerts() {
     (alertId: string) => {
       if (!userId || readIds.has(alertId)) return;
       setReadIds((prev) => new Set(prev).add(alertId));
-      markAlertRead(userId, alertId).catch((error) => console.error('Failed to mark alert read', error));
+      markAlertRead(alertId).catch((error) => console.error('Failed to mark alert read', error));
     },
     [userId, readIds]
   );

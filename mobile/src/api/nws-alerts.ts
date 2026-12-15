@@ -1,63 +1,55 @@
-import { collection, doc, getDoc, onSnapshot, type Unsubscribe } from '@react-native-firebase/firestore';
+import { supabase } from '@/api/supabase';
+import { INACTIVE_DISASTER_WINDOW_MS } from '@/lib/location-alerts';
+import { NWS_ALERT_COLUMNS, isActiveNwsAlert, parseNwsAlertRows, type NwsAlert } from '@/lib/nws-alerts';
 
-import { firestore } from '@/api/firebase';
-import type { HazardPolygon } from '@/lib/hazard-zones';
-import {
-  NwsZoneDocSchema,
-  isActiveNwsAlert,
-  parseNwsAlertDocs,
-  parsePolygons,
-  toNwsAlerts,
-  zoneIdsOf,
-  type NwsAlert,
-} from '@/lib/nws-alerts';
+// The poller writes a burst of rows every few minutes; refetch once it settles.
+const REFETCH_DELAY_MS = 1500;
 
-// Zone outlines don't change, so each is read from Firestore once per app session.
-const zoneCache = new Map<string, HazardPolygon[]>();
-
-async function loadZonePolygons(zoneIds: string[]): Promise<void> {
-  const missing = [...new Set(zoneIds)].filter((id) => !zoneCache.has(id));
-  await Promise.all(
-    missing.map(async (id) => {
-      try {
-        const snapshot = await getDoc(doc(firestore, 'nws_zones', id));
-        const zone = NwsZoneDocSchema.safeParse(snapshot.data());
-        const polygons = zone.success ? parsePolygons(zone.data.geometry) : [];
-        if (polygons.length > 0) zoneCache.set(id, polygons);
-      } catch {
-        // A zone that fails to load just isn't drawn; the next snapshot tries again.
-      }
-    })
-  );
+async function fetchNwsAlerts(includeInactive: boolean): Promise<NwsAlert[]> {
+  const query = supabase.from('nws_alerts').select(NWS_ALERT_COLUMNS);
+  const since = new Date(Date.now() - INACTIVE_DISASTER_WINDOW_MS).toISOString();
+  const { data, error } = await (includeInactive
+    ? query.or(`active.eq.true,sent.gte.${since}`)
+    : query.eq('active', true));
+  if (error) throw error;
+  const alerts = parseNwsAlertRows(data);
+  return includeInactive ? alerts : alerts.filter(isActiveNwsAlert);
 }
 
 export function subscribeToNwsAlerts(
   onChange: (alerts: NwsAlert[]) => void,
   onError: (error: Error) => void,
   { includeInactive = false }: { includeInactive?: boolean } = {}
-): Unsubscribe {
-  // Zone loading is async, so a slow snapshot must not overwrite a newer one, or report after unsubscribing.
+): () => void {
   let latest = 0;
   let unsubscribed = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const unsubscribe = onSnapshot(
-    collection(firestore, 'nws_alerts'),
-    async (snapshot) => {
-      const run = ++latest;
-      const docs = parseNwsAlertDocs(snapshot.docs.map((alertDoc) => ({ id: alertDoc.id, data: alertDoc.data() })));
-      await loadZonePolygons(
-        docs
-          .filter(({ data }) => !data.geometry && (includeInactive || isActiveNwsAlert(data)))
-          .flatMap(({ data }) => zoneIdsOf(data))
-      );
-      if (unsubscribed || run !== latest) return;
-      onChange(toNwsAlerts(docs, zoneCache, { includeInactive }));
-    },
-    onError
-  );
+  const load = async () => {
+    const run = ++latest;
+    try {
+      const alerts = await fetchNwsAlerts(includeInactive);
+      if (!unsubscribed && run === latest) onChange(alerts);
+    } catch (error) {
+      if (!unsubscribed && run === latest) onError(error instanceof Error ? error : new Error(String(error)));
+    }
+  };
+
+  const channel = supabase
+    .channel(`nws-alerts-${includeInactive ? 'all' : 'active'}-${Math.random().toString(36).slice(2)}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'nws_alerts' }, () => {
+      clearTimeout(timer);
+      timer = setTimeout(load, REFETCH_DELAY_MS);
+    })
+    .subscribe((status) => {
+      if (status === 'SUBSCRIBED') load();
+    });
+
+  load();
 
   return () => {
     unsubscribed = true;
-    unsubscribe();
+    clearTimeout(timer);
+    supabase.removeChannel(channel);
   };
 }

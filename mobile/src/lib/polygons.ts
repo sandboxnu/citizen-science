@@ -9,14 +9,6 @@ export type HazardPolygon = {
   holes: LatLng[][];
 };
 
-export type HazardZone = {
-  id: string;
-  polygons: HazardPolygon[];
-};
-
-/** A `hazard_zones/{id}` document. */
-export const HazardZoneDocSchema = z.object({ geometry: z.string().optional() });
-
 // GeoJSON positions are [longitude, latitude], sometimes with an altitude after.
 const PositionSchema = z.tuple([z.number(), z.number()]).rest(z.number());
 type Ring = z.infer<typeof PositionSchema>[];
@@ -34,12 +26,14 @@ const toHazardPolygon = ([outer = [], ...holes]: Ring[]): HazardPolygon => ({
   holes: holes.map(toLatLng),
 });
 
-export function parseHazardZoneGeometry(geometry: string): HazardPolygon[] {
-  const parsed = GeometrySchema.parse(JSON.parse(geometry));
-  if (parsed.type === 'MultiPolygon') {
-    return parsed.coordinates.map(toHazardPolygon);
-  }
-  return [toHazardPolygon(parsed.coordinates)];
+export function parsePolygons(geometry: unknown): HazardPolygon[] {
+  const parsed = GeometrySchema.safeParse(geometry);
+  if (!parsed.success) return [];
+  const polygons =
+    parsed.data.type === 'MultiPolygon'
+      ? parsed.data.coordinates.map(toHazardPolygon)
+      : [toHazardPolygon(parsed.data.coordinates)];
+  return polygons.filter((polygon) => polygon.outer.length > 0);
 }
 
 function pointInRing(point: LatLng, ring: LatLng[]): boolean {
