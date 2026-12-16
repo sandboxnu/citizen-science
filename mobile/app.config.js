@@ -1,4 +1,4 @@
-// Default to the dev bundle id unless a build explicitly opts into production.
+// Default to the dev Firebase project/bundle id unless a build explicitly opts into production.
 const IS_DEV = process.env.APP_VARIANT !== 'production';
 
 export default {
@@ -15,6 +15,7 @@ export default {
       bundleIdentifier: IS_DEV
         ? 'edu.northeastern.sandbox.citizenscience.dev'
         : 'edu.northeastern.sandbox.citizenscience',
+      googleServicesFile: IS_DEV ? './GoogleService-Info.dev.plist' : './GoogleService-Info.plist',
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
         NSAppTransportSecurity: {
@@ -27,6 +28,7 @@ export default {
       package: IS_DEV
         ? 'edu.northeastern.sandbox.citizenscience.dev'
         : 'edu.northeastern.sandbox.citizenscience',
+      googleServicesFile: IS_DEV ? './google-services.dev.json' : './google-services.json',
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',
         foregroundImage: './assets/images/android-icon-foreground.png',
@@ -57,7 +59,9 @@ export default {
           microphonePermission: false,
         },
       ],
-      'expo-sqlite',
+      '@react-native-firebase/app',
+      '@react-native-firebase/auth',
+      './plugins/withFirebaseAppDelegateFix',
       [
         'expo-build-properties',
         {

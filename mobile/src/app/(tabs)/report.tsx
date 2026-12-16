@@ -246,7 +246,7 @@ export default function ReportScreen() {
       const uploadOnce = (uri: string) => {
         let upload = uploads.get(uri);
         if (!upload) {
-          upload = uploadReportPhoto(user.id, uri, (path) => uploadedPaths.push(path));
+          upload = uploadReportPhoto(user.uid, uri, (path) => uploadedPaths.push(path)).then(({ url }) => url);
           uploads.set(uri, upload);
         }
         return upload;
@@ -265,9 +265,9 @@ export default function ReportScreen() {
             observedAtSource: d.observedAtSource,
             damageRating: d.damageRating,
             ...(description && { description }),
-            photos: await Promise.all(
+            photoUrls: await Promise.all(
               d.photos.map(async (photo) => ({
-                path: await uploadOnce(photo.uri),
+                url: await uploadOnce(photo.uri),
                 latitude: photo.latitude,
                 longitude: photo.longitude,
               })),
@@ -277,7 +277,7 @@ export default function ReportScreen() {
       );
 
       await submitPostDisasterReport({
-        userId: user.id,
+        userId: user.uid,
         disasterType,
         concerns,
       });

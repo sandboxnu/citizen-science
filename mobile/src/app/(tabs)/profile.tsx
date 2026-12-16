@@ -1,10 +1,11 @@
+import { signOut } from '@react-native-firebase/auth';
+import { deleteField, doc, onSnapshot, updateDoc } from '@react-native-firebase/firestore';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { signOut } from '@/api/auth';
-import { fetchProfile, updateName } from '@/api/profiles';
+import { auth, firestore } from '@/api/firebase';
 import { EditingField, ProfileField } from '@/components/profile/profile-field';
 import { TabButton } from '@/components/profile/profile-tab-button';
 import {
@@ -18,7 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { FontFamily, ProfileColors, Spacing } from '@/constants/theme';
 import { useAuth } from '@/hooks/use-auth';
-import type { UserProfile } from '@/lib/users';
+import { UserProfileSchema, type UserProfile } from '@/lib/users';
 
 type ProfileTab = 'account' | 'history';
 type EditableField = 'name' | 'email' | 'username';
@@ -35,13 +36,14 @@ export default function ProfileScreen() {
     if (!user) {
       return;
     }
-    let cancelled = false;
-    fetchProfile(user.id)
-      .then((next) => !cancelled && setProfile(next))
-      .catch(() => !cancelled && setProfile(null));
-    return () => {
-      cancelled = true;
-    };
+    return onSnapshot(
+      doc(firestore, 'users', user.uid),
+      (snapshot) => {
+        const parsed = UserProfileSchema.safeParse(snapshot.data());
+        setProfile(parsed.success ? parsed.data : null);
+      },
+      () => setProfile(null)
+    );
   }, [user]);
 
   const fullName = profile ? [profile.firstName, profile.lastName].filter(Boolean).join(' ') : '';
@@ -58,10 +60,14 @@ export default function ProfileScreen() {
           Alert.alert('Name is required.');
           return;
         }
-        const lastName = rest.join(' ') || undefined;
-        await updateName(user.id, firstName, lastName);
-        setProfile((current) => current && { ...current, firstName, lastName });
+        const lastName = rest.join(' ');
+        await updateDoc(doc(firestore, 'users', user.uid), {
+          firstName,
+          lastName: lastName === '' ? deleteField() : lastName,
+        });
       } else {
+        // TODO: email changes need verifyBeforeUpdateEmail(), and username changes need the
+        // `usernames` lookup doc moved, which firestore.rules doesn't allow from the client yet.
         Alert.alert('Not available yet', `Changing your ${field} isn't supported yet.`);
         return;
       }
@@ -73,19 +79,21 @@ export default function ProfileScreen() {
 
   function handleSignOut() {
     setDialog(null);
-    signOut().catch((err) => {
+    signOut(auth).catch((err) => {
       Alert.alert('Sign out failed', err instanceof Error ? err.message : undefined);
     });
   }
 
   function handleDeleteAccount() {
     setDialog(null);
+    // TODO: delete the user's Firestore data and auth account (needs a backend function, since
+    // firestore.rules blocks client deletes of `users` and `usernames` docs).
     Alert.alert('Not available yet', "Deleting your account isn't supported yet.");
   }
 
   const fields: { key: EditableField; label: string; value: string }[] = [
     { key: 'name', label: 'Name', value: fullName },
-    { key: 'email', label: 'Email', value: user?.email ?? '' },
+    { key: 'email', label: 'Email', value: profile?.email ?? '' },
     { key: 'username', label: 'Username', value: profile?.username ?? '' },
   ];
 
