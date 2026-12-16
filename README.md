@@ -1,62 +1,85 @@
-# Citizen Science Flood Reporting App
+# Sightline: Citizen Science Flood Reporting
 
-## Repo structure
+An iOS app where people see active flood alerts from the National Weather Service on a map, and report flood damage they see (photos, location, severity) to a shared community feed.
 
-- `supabase/`: the Postgres schema and security rules (`migrations/`), the NWS poller Edge Function (`functions/`), and the seed script (`scripts/`). See [`supabase/README.md`](supabase/README.md).
-- `mobile/`: the Expo / React Native app. Inside `mobile/src/`:
-  - `app/`: screens (Expo Router file-based routes).
-  - `components/ui/`: the design system, matching the [Sightline Design System](https://www.figma.com/design/sn81GwWNaRzA12rlazcVZH/Sightline-Design-System?node-id=2185-2735) Figma library: `Button`, `TextField`, `SearchBar`, `FilterChip`, `Card`, `Dialog`, `BottomSheet` (the half-screen popup), `Toggle` and `EditButton`. They know nothing about floods or reports, and they style themselves with the `Palette` and `Type` tokens in `constants/theme.ts`. Use them instead of styling a `Pressable` or `TextInput` by hand.
-  - `components/<feature>/`: components specific to one part of the app (`feed/`, `report/`, `profile/`, ...), such as the evidence and severity tags or the alert details sheet, built from `ui/` pieces where they fit. Screens in `app/` keep only the screen itself. Closely related components can share a file, like a set of tags or a card and its rows.
-  - `hooks/`: React hooks, one per file (`use-feed.ts`, `use-auth.ts`, ...).
-  - `api/`: anything that talks to Supabase, the network or device services (location, place search).
-  - `context/`: React context providers.
-  - `lib/`: plain TypeScript with no Supabase, Expo or React: types, enums, conversions and math, so it's easy to test and reuse.
-  - `constants/`: theme colors, fonts, spacing and border widths. Lint warns on a raw number for padding, margin or gap; use a `Spacing` token (0 is fine).
+## How it works
+
+```mermaid
+flowchart LR
+    NWS["NWS API<br/>api.weather.gov"]
+
+    subgraph Supabase
+        cron["pg_cron<br/>every 5 min"] --> poller["poll-nws<br/>Edge Function"]
+        db[("Postgres + PostGIS<br/>alerts, reports, profiles")]
+        auth["Auth"]
+        storage["Storage<br/>report photos (private)"]
+    end
+
+    app["iOS app<br/>Expo / React Native"]
+
+    poller -- "fetch active flood alerts" --> NWS
+    poller -- "save changes" --> db
+    app -- "sign in" --> auth
+    app -- "read alerts and feed, submit reports" --> db
+    app -- "upload and view photos" --> storage
+    db -. "Realtime: alerts changed" .-> app
+```
+
+- **One shared poller.** Every 5 minutes a scheduled job calls the `poll-nws` Edge Function, which fetches US flood alerts from NWS and saves only what changed. Phones never call NWS.
+- **The app talks only to Supabase.** It reads alerts and the 50-mile community feed, and submits reports through one database function (`submit_report`) that checks the whole report in a single transaction.
+- **Row Level Security** on every table is the access control. Report photos are private and shown through short-lived signed URLs.
+- **Realtime** tells the app when alerts change, so the map updates without a refresh.
+
+The schema, security rules and poller live in [`supabase/`](supabase/README.md).
 
 ## Environments
 
 ![Sightline environments: Local, Dev and Prod](docs/environments.svg)
 
-## Run the app locally
+- **Local:** your Mac. Supabase runs in Docker with seeded test data. This is what `npm run dev` uses.
+- **Dev:** the hosted `sightline-dev` Supabase project, used by TestFlight builds. Polls real NWS alerts.
+- **Prod:** a separate hosted project for the App Store build, created before launch.
 
-### One-time setup
+## Run it locally (macOS)
 
-1. **Access.** Ask the tech lead to add you to the `sandboxneu` Expo organization. Local development doesn't need a Supabase account.
-2. **Node 22.** Expo won't run on older versions. The repo's `.nvmrc` pins it, so from the repo root:
-   ```bash
-   nvm install   # first time only
-   nvm use       # in every new terminal
-   ```
-3. **Xcode.** Install the full Xcode app from the App Store (Command Line Tools alone aren't enough), point the command-line tools at it, and open it once so it can install its components and you can accept the license:
-   ```bash
-   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
-   ```
-4. **Docker.** Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and keep it running; local Supabase runs in it.
-5. **EAS CLI** (only for installing builds on a physical iPhone):
-   ```bash
-   npm install -g eas-cli
-   ```
-6. **Setup.** From the repo root:
-   ```bash
-   npm run setup
-   ```
-   This installs the packages, starts local Supabase with test data, and builds the app on your Mac (about 10 minutes the first time).
+### What you need
 
-### Every time
+- **macOS** with the full **Xcode** app from the App Store (Command Line Tools alone aren't enough). Open it once to install its components and accept the license, then:
+  ```bash
+  sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+  ```
+- **Node 22.** The repo's `.nvmrc` pins it:
+  ```bash
+  nvm install   # first time only
+  nvm use       # in every new terminal
+  ```
+- **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**, running. Local Supabase runs in it.
+
+You don't need a Supabase account to run locally.
+
+### First time
+
+From the repo root:
+
+```bash
+npm run setup
+```
+
+This installs the packages, starts local Supabase and loads test data, then builds the app for the iOS Simulator. It takes about 10 minutes the first time.
+
+### Every day
 
 ```bash
 npm run dev
 ```
 
-This starts local Supabase, an iPhone simulator and Expo, then opens the app. `Ctrl+C` stops Expo; Supabase keeps running in Docker until `npm run supabase:stop`. The app uses local Supabase, not a hosted project; browse its data in Studio at http://127.0.0.1:54423.
+This starts local Supabase, boots an iPhone simulator, starts Expo and opens the app. Sign in as `backbaybob` with password `password123`.
 
-Good to know:
-- **After a native dependency is added** (for example `react-native-maps`), rebuild the app:
-  ```bash
-  npm run rebuild:ios
-  ```
-- **No Simulator window?** On Xcode 27+ it's called **Device Hub**. The simulator may already be running in the background.
-- **Physical iPhone:** run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development`, and install the latest build from its page on your phone. If every build has expired, make one with `eas build --profile development --platform ios`.
+- `Ctrl+C` stops Expo. Supabase keeps running in Docker; stop it with `npm run supabase:stop`.
+- Browse and edit the local database in Studio: http://127.0.0.1:54423
+- **After pulling a new native dependency** (the PR will say so), rebuild the app: `npm run rebuild:ios`
+- **No Simulator window?** On Xcode 27+ it's called **Device Hub**, and the simulator may already be running there.
+- **On your own iPhone:** run `eas login`, then `cd mobile && eas build:list --platform ios --build-profile development` and install the latest build from its page. If every build has expired, make one with `eas build --profile development --platform ios`.
 
 ### Test data
 
@@ -91,3 +114,16 @@ Connect Claude Code to Figma once, and it can read exact dimensions, colors and 
 3. Check that it says "Connected to figma".
 
 **Each screen:** in Figma, select the frame, right-click → **Copy link to selection**, and paste the link into Claude Code with a request like "implement this screen: `<link>`".
+
+## Repo structure
+
+- `supabase/`: the Postgres schema and security rules (`migrations/`), the NWS poller Edge Function (`functions/`), and the seed script (`scripts/`). See [`supabase/README.md`](supabase/README.md).
+- `mobile/`: the Expo / React Native app. Inside `mobile/src/`:
+  - `app/`: screens (Expo Router file-based routes).
+  - `components/ui/`: the design system, matching the [Sightline Design System](https://www.figma.com/design/sn81GwWNaRzA12rlazcVZH/Sightline-Design-System?node-id=2185-2735) Figma library: `Button`, `TextField`, `SearchBar`, `FilterChip`, `Card`, `Dialog`, `BottomSheet` (the half-screen popup), `Toggle` and `EditButton`. They know nothing about floods or reports, and they style themselves with the `Palette` and `Type` tokens in `constants/theme.ts`. Use them instead of styling a `Pressable` or `TextInput` by hand.
+  - `components/<feature>/`: components specific to one part of the app (`feed/`, `report/`, `profile/`, ...), such as the evidence and severity tags or the alert details sheet, built from `ui/` pieces where they fit. Screens in `app/` keep only the screen itself. Closely related components can share a file, like a set of tags or a card and its rows.
+  - `hooks/`: React hooks, one per file (`use-feed.ts`, `use-auth.ts`, ...).
+  - `api/`: anything that talks to Supabase, the network or device services (location, place search).
+  - `context/`: React context providers.
+  - `lib/`: plain TypeScript with no Supabase, Expo or React: types, enums, conversions and math, so it's easy to test and reuse.
+  - `constants/`: theme colors, fonts, spacing and border widths. Lint warns on a raw number for padding, margin or gap; use a `Spacing` token (0 is fine).
