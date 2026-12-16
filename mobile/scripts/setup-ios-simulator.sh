@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Gets the iOS Simulator ready for the app:
-#   1. uses an iPhone simulator that's already running if it's on iOS 18 or later. Otherwise it picks the newest
-#      installed iOS runtime that works (see pick-ios-runtime.js), and only if there's none does it offer to download
-#      iOS 26.1 (~8 GB)
+#   1. uses an iPhone simulator that's already running if it's on a compatible iOS version (18 to 26.4, or 27+).
+#      Otherwise it picks the newest installed iOS runtime that works (see pick-ios-runtime.js), and only if there's
+#      none does it offer to download iOS 26.1 (~8 GB). It never uses 26.5 to 26.x, which can't reach the Firestore
+#      emulator
 #   2. if it didn't find a running one, creates and boots an iPhone simulator on that runtime
 #   3. installs the dev client on it
 #
@@ -62,7 +63,8 @@ else
     { [[ "$setup" == yes || ! -f "$DECLINED_FILE" ]] || [[ "$(cat "$DECLINED_FILE")" != "$installed_versions" ]]; }; then
     case "$picked_status" in
       none)
-        echo "==> No iOS simulator that works with the app is installed."
+        echo "==> No iOS simulator that works with the app is installed. (On iOS 26.5 to 26.x the app can't reach the"
+        echo "    local Firestore emulator, so nothing would load.)"
         ;;
       too-old) echo "==> Your newest usable iOS simulator is iOS $picked_version; the team supports iOS 18+." ;;
     esac
@@ -82,7 +84,7 @@ else
   fi
   if [[ -z "$picked" ]]; then
     echo "No iOS simulator that works with the app is installed. Run this again and say yes to the download, or" >&2
-    echo "install iOS 18 or later in Xcode > Settings > Components." >&2
+    echo "install iOS 18 to 26.4, or 27+, in Xcode > Settings > Components." >&2
     exit 1
   fi
   read -r RUNTIME RUNTIME_VERSION _ DEVICE_TYPE DEVICE_NAME <<<"$picked"

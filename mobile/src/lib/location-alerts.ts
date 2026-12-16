@@ -1,5 +1,5 @@
 import { METERS_PER_MILE } from '@/lib/geo';
-import { isLocationInHazardZone, type LatLng } from '@/lib/polygons';
+import { isLocationInHazardZone, type LatLng } from '@/lib/hazard-zones';
 import type { NwsAlert } from '@/lib/nws-alerts';
 
 export const INACTIVE_DISASTER_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;

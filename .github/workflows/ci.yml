@@ -44,9 +44,12 @@ jobs:
       - name: Bundle (expo export)
         run: npx expo export --platform ios --platform android --output-dir dist
 
-  supabase:
-    name: Supabase
+  backend:
+    name: Backend
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firebase/functions
     steps:
       - uses: actions/checkout@v4
 
@@ -54,20 +57,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-
-      - uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
+          cache-dependency-path: firebase/functions/package-lock.json
 
       - run: npm ci
 
-      - name: Lint Edge Functions
-        working-directory: supabase/functions
-        run: deno lint
+      - name: Lint
+        run: npm run lint
 
-      - name: Typecheck Edge Functions
-        working-directory: supabase/functions/poll-nws
-        run: deno check index.ts
+      - name: Typecheck
+        run: npx tsc --noEmit
 
-      - name: Typecheck seed scripts
-        run: npx tsc -p supabase/scripts
+      - name: Build
+        run: npm run build

@@ -39,14 +39,15 @@ reviews:
     - "!**/package-lock.json"
     - "!mobile/ios/**"
     - "!**/dist/**"
+    - "!firebase/functions/lib/**"
 
   path_instructions:
     - path: "mobile/**"
-      instructions: "Expo / React Native app, iOS only. Flag Supabase queries whose error is ignored, Realtime channels that are never removed, and useEffect subscriptions without cleanup."
-    - path: "supabase/migrations/**"
-      instructions: "Postgres migrations. Check that every table has RLS enabled, policies check auth.uid() for ownership, grants to anon and authenticated are as narrow as possible, and security definer functions set search_path. Flag edits to a migration that has already been merged."
-    - path: "supabase/functions/**"
-      instructions: "Supabase Edge Functions on Deno. Watch for unhandled promise rejections and for the secret key leaking into responses or logs."
+      instructions: "Expo / React Native app, iOS only. Flag Firestore listeners without error callbacks and useEffect subscriptions without cleanup."
+    - path: "firebase/firestore.rules"
+      instructions: "Check for overly permissive rules and missing auth/ownership checks."
+    - path: "firebase/functions/**"
+      instructions: "Cloud Functions in TypeScript. Watch for unbounded Firestore batches (500 write limit) and unhandled promise rejections."
 
 chat:
   auto_reply: true

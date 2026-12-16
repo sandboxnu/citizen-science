@@ -1,13 +1,16 @@
+import { signInWithEmailAndPassword } from '@react-native-firebase/auth';
+import { doc, getDoc } from '@react-native-firebase/firestore';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { signIn, UsernameNotFoundError } from '@/api/auth';
 import { AuthSheet } from '@/components/auth/auth-sheet';
 import { PasswordField, UsernameField } from '@/components/auth/form-field';
 import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
-import { SignInFormSchema, authErrorCode, firstFieldErrors } from '@/lib/auth-forms';
+import { auth, firestore } from '@/api/firebase';
+import { SignInFormSchema, firebaseErrorCode, firstFieldErrors } from '@/lib/auth-forms';
+import { UsernameDocSchema } from '@/lib/users';
 
 type FieldErrors = Partial<Record<'email' | 'password', string>>;
 
@@ -31,19 +34,31 @@ export default function SignInScreen() {
     setFieldErrors({});
 
     try {
-      await signIn(form.data.email, password);
-    } catch (err) {
-      if (err instanceof UsernameNotFoundError) {
-        setFieldErrors({ email: 'No account exists with this username.' });
-        return;
+      // Anything without an @ is a username; look up its email first.
+      let loginEmail = form.data.email;
+      if (!loginEmail.includes('@')) {
+        const snapshot = await getDoc(doc(firestore, 'usernames', loginEmail.toLowerCase()));
+        const usernameDoc = UsernameDocSchema.safeParse(snapshot.data());
+        if (!usernameDoc.success) {
+          setFieldErrors({ email: 'No account exists with this username.' });
+          return;
+        }
+        loginEmail = usernameDoc.data.email;
       }
-      switch (authErrorCode(err)) {
-        case 'email_address_invalid':
-        case 'validation_failed':
+      await signInWithEmailAndPassword(auth, loginEmail, password);
+    } catch (err) {
+      switch (firebaseErrorCode(err)) {
+        case 'auth/invalid-email':
           setFieldErrors({ email: 'Enter a valid username or email.' });
           break;
-        case 'invalid_credentials':
-          setFieldErrors({ password: 'Username or password is incorrect.' });
+        case 'auth/user-not-found':
+          setFieldErrors({ email: 'No account exists for this email. Please create an account first.' });
+          break;
+        case 'auth/wrong-password':
+          setFieldErrors({ password: 'Incorrect password.' });
+          break;
+        case 'auth/invalid-credential':
+          setFieldErrors({ password: 'Email or password is incorrect.' });
           break;
         default:
           setError(err instanceof Error ? err.message : 'Sign in failed');

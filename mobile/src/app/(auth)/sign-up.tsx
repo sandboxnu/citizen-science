@@ -1,14 +1,16 @@
+import { createUserWithEmailAndPassword } from '@react-native-firebase/auth';
+import { doc, getDoc, serverTimestamp, writeBatch } from '@react-native-firebase/firestore';
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { signUp, UsernameTakenError } from '@/api/auth';
 import { AuthSheet } from '@/components/auth/auth-sheet';
 import { PasswordField, UsernameField } from '@/components/auth/form-field';
 import { TextField } from '@/components/ui/text-field';
 import { Button } from '@/components/ui/button';
 import { AuthColors, FontFamily, Spacing } from '@/constants/theme';
-import { SignUpFormSchema, authErrorCode, firstFieldErrors } from '@/lib/auth-forms';
+import { auth, firestore } from '@/api/firebase';
+import { SignUpFormSchema, firstFieldErrors } from '@/lib/auth-forms';
 
 type FieldErrors = Partial<Record<'firstName' | 'email' | 'username' | 'password', string>>;
 
@@ -33,35 +35,28 @@ export default function SignUpScreen() {
       return;
     }
     setFieldErrors({});
+    const usernameKey = form.data.username;
 
     try {
-      await signUp({
-        email: form.data.email,
-        password: form.data.password,
-        firstName: form.data.firstName,
-        lastName: lastName.trim() || undefined,
-        username: username.trim(),
-      });
-    } catch (err) {
-      if (err instanceof UsernameTakenError) {
+      const usernameRef = doc(firestore, 'usernames', usernameKey);
+      if ((await getDoc(usernameRef)).exists()) {
         setFieldErrors({ username: 'That username is taken.' });
         return;
       }
-      switch (authErrorCode(err)) {
-        case 'email_address_invalid':
-        case 'validation_failed':
-          setFieldErrors({ email: 'Enter a valid email.' });
-          break;
-        case 'user_already_exists':
-        case 'email_exists':
-          setFieldErrors({ email: 'An account with this email already exists.' });
-          break;
-        case 'weak_password':
-          setFieldErrors({ password: err instanceof Error ? err.message : 'Choose a stronger password.' });
-          break;
-        default:
-          setError(err instanceof Error ? err.message : 'Sign up failed');
-      }
+
+      const credential = await createUserWithEmailAndPassword(auth, email, password);
+      const batch = writeBatch(firestore);
+      batch.set(doc(firestore, 'users', credential.user.uid), {
+        email: credential.user.email,
+        firstName,
+        ...(lastName !== '' && { lastName }),
+        username,
+        createdAt: serverTimestamp(),
+      });
+      batch.set(usernameRef, { uid: credential.user.uid, email: credential.user.email });
+      await batch.commit();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Sign up failed');
     }
   }
 

@@ -3,6 +3,12 @@ import { z } from 'zod';
 import type { LatLng } from '@/lib/geo';
 import { ConcernType, DamageRatingSchema, DisasterTypeSchema, isConcernType, type DisasterType } from '@/lib/reports';
 
+export const TimestampSchema = z.custom<{ toDate(): Date; toMillis(): number }>(
+  (value) =>
+    typeof (value as { toDate?: unknown } | null)?.toDate === 'function' &&
+    typeof (value as { toMillis?: unknown } | null)?.toMillis === 'function',
+);
+
 export type FeedSlide = {
   key: string;
   photoUrl: string;
@@ -23,72 +29,77 @@ export type FeedPost = {
   slides: FeedSlide[];
 };
 
-const optional = <T extends z.ZodType>(schema: T) => schema.nullish().transform((value) => value ?? undefined);
+const GeoPointDocSchema = z.object({ latitude: z.number(), longitude: z.number() });
+const FirstConcernLocationSchema = z.object({ location: GeoPointDocSchema });
+const PhotoDocSchema = z.object({ url: z.string() });
 
 // `type` stays a plain string: types this app version doesn't know still show, as Other.
-const ConcernRowSchema = z.object({
-  type: optional(z.string()),
-  custom_label: optional(z.string()),
-  damage_rating: optional(DamageRatingSchema).catch(undefined),
-  description: optional(z.string()),
-  photos: z.array(z.object({ storage_path: z.string() })),
+const ConcernDocSchema = z.object({
+  type: z.string(),
+  customLabel: z.string().optional(),
+  location: GeoPointDocSchema.optional(),
+  // An out-of-range rating is dropped, so the post still shows without a severity tag.
+  damageRating: DamageRatingSchema.optional().catch(undefined),
+  description: z.string().optional(),
+  photoUrls: z.array(PhotoDocSchema),
 });
 
-/** A row from feed_reports(). */
-export const FeedRowSchema = z
+/** A `reports/{id}` document as the feed reads it. */
+export const ReportDocSchema = z
   .object({
-    id: z.string(),
-    user_id: z.string(),
-    username: optional(z.string()),
-    place_name: optional(z.string()),
-    disaster_type: DisasterTypeSchema,
-    latitude: z.number(),
-    longitude: z.number(),
-    created_at: z.iso.datetime({ offset: true }),
-    concerns: z.array(z.unknown()),
+    userId: z.string(),
+    disasterType: DisasterTypeSchema,
+    createdAt: TimestampSchema.nullish(),
+    username: z.string().optional(),
+    placeName: z.string().optional(),
+    concerns: z.array(z.unknown()).optional(),
+    location: GeoPointDocSchema.optional(),
+    photos: z.array(PhotoDocSchema).optional(),
+    description: z.string().optional(),
   })
-  .transform(({ concerns, ...row }) => ({
-    ...row,
-    concerns: concerns.flatMap((concern) => ConcernRowSchema.safeParse(concern).data ?? []),
+  .transform(({ concerns, ...doc }) => ({
+    ...doc,
+    // Read before filtering, so a malformed first concern still places the report where `geohash4` did on submit.
+    firstConcernLocation: concerns && FirstConcernLocationSchema.safeParse(concerns[0]).data?.location,
+    // Reports from before the rules checked each concern can have malformed ones; drop those, keep the rest.
+    concerns: concerns?.flatMap((concern) => ConcernDocSchema.safeParse(concern).data ?? []),
   }));
-export type FeedRow = z.infer<typeof FeedRowSchema>;
+export type ReportDoc = z.infer<typeof ReportDocSchema>;
 
-export const photoPathsOf = (rows: FeedRow[]) =>
-  rows.flatMap((row) => row.concerns.flatMap((concern) => concern.photos.map((photo) => photo.storage_path)));
-
-function toSlides(row: FeedRow, photoUrls: ReadonlyMap<string, string>): FeedSlide[] {
-  return row.concerns.flatMap((concern, ci) =>
-    concern.photos.flatMap((photo, pi) => {
-      const photoUrl = photoUrls.get(photo.storage_path);
-      if (!photoUrl) return [];
-      const evidence = !concern.type
-        ? {}
-        : isConcernType(concern.type)
-          ? { concernType: concern.type, customLabel: concern.custom_label }
-          : { concernType: ConcernType.Other, customLabel: concern.type };
-      return [
-        {
-          key: `${row.id}-${ci}-${pi}`,
-          photoUrl,
-          ...evidence,
-          damageRating: concern.damage_rating,
-          description: concern.description,
-        },
-      ];
-    })
-  );
+// Post-disaster reports become one slide per (concern, photo) so each photo shows its own evidence tags and caption.
+function toSlides(id: string, data: ReportDoc): FeedSlide[] {
+  if (data.concerns) {
+    return data.concerns.flatMap((concern, ci) =>
+      concern.photoUrls.map((photo, pi) => ({
+        key: `${id}-${ci}-${pi}`,
+        photoUrl: photo.url,
+        // Types this app version doesn't know show as Other with the raw value.
+        ...(isConcernType(concern.type)
+          ? { concernType: concern.type, customLabel: concern.customLabel }
+          : { concernType: ConcernType.Other, customLabel: concern.type }),
+        damageRating: concern.damageRating,
+        description: concern.description,
+      }))
+    );
+  }
+  return (data.photos ?? []).map((photo, pi) => ({
+    key: `${id}-${pi}`,
+    photoUrl: photo.url,
+    description: data.description,
+  }));
 }
 
-export function toFeedPost(row: FeedRow, photoUrls: ReadonlyMap<string, string>): FeedPost {
+export function toFeedPost(id: string, data: ReportDoc): FeedPost {
+  const point = data.location ?? data.firstConcernLocation;
   return {
-    id: row.id,
-    userId: row.user_id,
-    username: row.username,
-    placeName: row.place_name,
-    disasterType: row.disaster_type,
-    createdAt: new Date(row.created_at),
-    location: { latitude: row.latitude, longitude: row.longitude },
-    slides: toSlides(row, photoUrls),
+    id,
+    userId: data.userId,
+    username: data.username,
+    placeName: data.placeName,
+    disasterType: data.disasterType,
+    createdAt: data.createdAt?.toDate() ?? null,
+    location: point ? { latitude: point.latitude, longitude: point.longitude } : null,
+    slides: toSlides(id, data),
   };
 }
 

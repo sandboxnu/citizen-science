@@ -1,4 +1,5 @@
 node_modules/
 
+firebase/functions/data/Unified_FIM.gpkg
 .DS_Store
 HANDOFF.md
