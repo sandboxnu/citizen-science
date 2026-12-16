@@ -9,7 +9,8 @@
     "storybook": "npm --prefix mobile run storybook",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
-    "supabase:reset": "supabase db reset && npm run seed"
+    "supabase:reset": "supabase db reset && npm run seed",
+    "gen:types": "supabase gen types --lang typescript --schema public --agent no > mobile/src/lib/database.types.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

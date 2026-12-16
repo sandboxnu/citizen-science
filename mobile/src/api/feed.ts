@@ -27,7 +27,7 @@ export async function fetchFeedPage(cursor: FeedCursor): Promise<FeedPost[]> {
     lat: cursor.center.latitude,
     lng: cursor.center.longitude,
     radius_m: FEED_RADIUS_METERS,
-    before: cursor.before,
+    before: cursor.before ?? undefined,
     page_size: FEED_PAGE_SIZE,
   });
   if (error) throw error;

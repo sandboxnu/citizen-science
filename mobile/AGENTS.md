@@ -80,6 +80,8 @@ turns rows into posts. When a file mixes the two, split it the same way (`lib/x.
   in `lib/` next to the code that uses them, and types come from them (`type FeedRow = z.infer<typeof FeedRowSchema>`)
   rather than being written twice. Reads use `safeParse` and skip what doesn't match; writes use `parse`. Don't cast
   with `as`.
+- **The Supabase client is typed from the schema.** `lib/database.types.ts` is generated (`npm run gen:types` after a
+  migration), so table, column and RPC names are checked at compile time. Zod still checks the data at runtime.
 - **Store stable keys, display labels in code.** `ConcernType` values are snake_case keys (`standing_water`); their
   text lives in one map, `CONCERN_LABELS`, so wording can change without migrating data. Free text the user typed
   (custom "Other" evidence) is stored as typed.

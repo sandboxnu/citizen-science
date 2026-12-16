@@ -1,5 +1,6 @@
 import { getPlaceName } from '@/api/location';
 import { supabase } from '@/api/supabase';
+import type { Json } from '@/lib/database.types';
 import {
   SubmitDuringDisasterReportInputSchema,
   SubmitPostDisasterReportInputSchema,
@@ -28,7 +29,7 @@ async function assertSignedInAs(userId: string) {
   if (data.session.user.id !== userId) throw new Error('userId does not match the signed-in user');
 }
 
-async function submit(payload: Record<string, unknown>): Promise<string> {
+async function submit(payload: Json): Promise<string> {
   const { data, error } = await supabase.rpc('submit_report', { payload });
   if (error) throw error;
   if (typeof data !== 'string') throw new Error('submit_report returned no id');

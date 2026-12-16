@@ -71,3 +71,14 @@ jobs:
 
       - name: Typecheck seed scripts
         run: npx tsc -p supabase/scripts
+
+      - name: Start local Supabase
+        run: npx supabase start -x realtime,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Check generated database types are up to date
+        run: |
+          npm run gen:types
+          git diff --exit-code mobile/src/lib/database.types.ts || {
+            echo "::error::mobile/src/lib/database.types.ts is out of date. Run 'npm run gen:types' and commit the result."
+            exit 1
+          }

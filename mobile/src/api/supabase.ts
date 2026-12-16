@@ -4,6 +4,8 @@ import * as Device from 'expo-device';
 import Storage from 'expo-sqlite/kv-store';
 import { AppState } from 'react-native';
 
+import type { Database } from '@/lib/database.types';
+
 const LOCAL_PORT = 54421;
 const LOCAL_PUBLISHABLE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
@@ -29,7 +31,7 @@ function config(): { url: string; key: string } {
 
 const { url, key } = config();
 
-export const supabase = createClient(url, key, {
+export const supabase = createClient<Database>(url, key, {
   auth: { storage: Storage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
 });
 

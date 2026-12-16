@@ -28,6 +28,12 @@ curl -X POST http://127.0.0.1:54421/functions/v1/poll-nws \
 Add a migration with `npx supabase migration new <name>` and run `npm run supabase:reset`. Never edit a migration
 that's been pushed to a hosted project.
 
+Then regenerate the app's database types and commit the result; CI fails if they're out of date:
+
+```bash
+npm run gen:types   # writes mobile/src/lib/database.types.ts from the local database
+```
+
 ## Hosted project setup
 
 ```bash
