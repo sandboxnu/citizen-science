@@ -10,10 +10,9 @@ export type ValueSource = z.infer<typeof ValueSourceSchema>;
 const LatitudeSchema = z.number().min(-90).max(90);
 const LongitudeSchema = z.number().min(-180).max(180);
 
-// A photo already uploaded to Storage, with where it was taken.
-const UploadedPhotoSchema = z.object({ url: z.url(), latitude: LatitudeSchema, longitude: LongitudeSchema });
+const UploadedPhotoSchema = z.object({ path: z.string().min(1), latitude: LatitudeSchema, longitude: LongitudeSchema });
 
-// Limits match firebase/firestore.rules.
+// Limits match submit_report() in supabase/migrations.
 export const SubmitDuringDisasterReportInputSchema = z.object({
   userId: z.string().min(1),
   disasterType: DisasterTypeSchema,
@@ -22,12 +21,12 @@ export const SubmitDuringDisasterReportInputSchema = z.object({
   locationSource: ValueSourceSchema,
   observedAt: z.iso.datetime(),
   observedAtSource: ValueSourceSchema,
-  photoUrls: z.array(UploadedPhotoSchema).max(20),
+  photos: z.array(UploadedPhotoSchema).max(20),
   description: z.string().max(2000).optional(),
 });
 export type SubmitDuringDisasterReportInput = z.infer<typeof SubmitDuringDisasterReportInputSchema>;
 
-/** Evidence types the app offers. The values are what's stored in Firestore, so don't change them. */
+/** Evidence types the app offers. The values are the database's concern_type enum, so don't change them. */
 export enum ConcernType {
   HighWaterline = "high_waterline",
   StandingWater = "standing_water",
@@ -56,7 +55,7 @@ export const DamageRatingSchema = z.number().int().min(1).max(5);
 export const severityLevel = (rating: number) =>
   SEVERITY_LEVELS[Math.min(Math.max(Math.round(rating), 1), SEVERITY_LEVELS.length) - 1];
 
-// Most concerns one post-disaster report can hold. Must match the cap in firebase/firestore.rules.
+// Must match the cap in submit_report().
 export const MAX_CONCERNS = 20;
 
 export const CONCERN_LABELS: Record<ConcernType, string> = {
@@ -101,7 +100,7 @@ export const ConcernSchema = z
     observedAtSource: ValueSourceSchema,
     damageRating: DamageRatingSchema.optional(),
     description: z.string().optional(),
-    photoUrls: z.array(UploadedPhotoSchema).min(1),
+    photos: z.array(UploadedPhotoSchema).min(1),
   })
   .refine((concern) => (concern.type === ConcernType.Other) === (concern.customLabel !== undefined), {
     message: "customLabel is required for Other evidence and not allowed otherwise",

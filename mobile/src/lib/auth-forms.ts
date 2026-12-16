@@ -29,8 +29,7 @@ export function firstFieldErrors<T>(error: z.ZodError<T>): Partial<Record<keyof 
   return errors;
 }
 
-/** The Firebase error code (`auth/invalid-email`), if `error` has one. */
-export const firebaseErrorCode = (error: unknown): string | undefined => {
+export const authErrorCode = (error: unknown): string | undefined => {
   const parsed = z.object({ code: z.string() }).safeParse(error);
   return parsed.success ? parsed.data.code : undefined;
 };

@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/use-auth';
 
 export function useReadAlerts() {
   const { user } = useAuth();
-  const userId = user?.uid;
+  const userId = user?.id;
   const [readIds, setReadIds] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function useReadAlerts() {
     (alertId: string) => {
       if (!userId || readIds.has(alertId)) return;
       setReadIds((prev) => new Set(prev).add(alertId));
-      markAlertRead(userId, alertId).catch((error) => console.error('Failed to mark alert read', error));
+      markAlertRead(alertId).catch((error) => console.error('Failed to mark alert read', error));
     },
     [userId, readIds]
   );
