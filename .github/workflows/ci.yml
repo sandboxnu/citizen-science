@@ -44,12 +44,9 @@ jobs:
       - name: Bundle (expo export)
         run: npx expo export --platform ios --platform android --output-dir dist
 
-  backend:
-    name: Backend
+  supabase:
+    name: Supabase
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: firebase/functions
     steps:
       - uses: actions/checkout@v4
 
@@ -57,15 +54,31 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: firebase/functions/package-lock.json
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
 
       - run: npm ci
 
-      - name: Lint
-        run: npm run lint
+      - name: Lint Edge Functions
+        working-directory: supabase/functions
+        run: deno lint
 
-      - name: Typecheck
-        run: npx tsc --noEmit
+      - name: Typecheck Edge Functions
+        working-directory: supabase/functions/poll-nws
+        run: deno check index.ts
 
-      - name: Build
-        run: npm run build
+      - name: Typecheck seed scripts
+        run: npx tsc -p supabase/scripts
+
+      - name: Start local Supabase
+        run: npx supabase start -x realtime,imgproxy,mailpit,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Check generated database types are up to date
+        run: |
+          npm run gen:types
+          git diff --exit-code mobile/src/lib/database.types.ts || {
+            echo "::error::mobile/src/lib/database.types.ts is out of date. Run 'npm run gen:types' and commit the result."
+            exit 1
+          }

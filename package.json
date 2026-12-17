@@ -2,21 +2,21 @@
   "name": "citizen-science-app",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n firebase,mobile -c blue,green \"npm:dev:firebase\" \"npm:dev:mobile\"",
-    "dev:firebase": "npm --prefix firebase/functions run build && npm --prefix firebase/functions run dev",
-    "dev:mobile": "bash mobile/scripts/dev-ios.sh",
+    "dev": "supabase start && bash mobile/scripts/dev-ios.sh",
     "setup": "bash scripts/setup.sh",
     "rebuild:ios": "bash scripts/setup.sh --rebuild",
-    "seed": "npm --prefix firebase/functions run seed",
-    "seed:client-mock": "npm --prefix firebase/functions run seed:client-mock",
-    "seed:nws-mock": "npm --prefix firebase/functions run seed:nws-mock",
-    "seed:clear": "npm --prefix firebase/functions run seed:clear",
-    "seed:reports": "npm --prefix firebase/functions run seed:reports",
-    "storybook": "npm --prefix mobile run storybook"
+    "seed": "tsx supabase/scripts/seed.ts",
+    "storybook": "npm --prefix mobile run storybook",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:reset": "supabase db reset && npm run seed",
+    "gen:types": "supabase gen types --lang typescript --schema public --agent no > database.types.tmp && mv database.types.tmp mobile/src/lib/database.types.ts || { rm -f database.types.tmp; exit 1; }"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "@types/react": "~19.2.4",
-    "concurrently": "^9.0.0",
+    "supabase": "^3.6.0",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   },
   "dependencies": {
